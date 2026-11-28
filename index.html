@@ -6546,6 +6546,95 @@ const fatKg=x=>x.weight*x.fatPct/100;
 function weekKm(mon,runs){ const e=TR.addDays(mon,6); return runs.filter(r=>r.date>=mon&&r.date<=e).reduce((s,r)=>s+r.km,0); }
 function hxRace(){ return (TR.S.goals&&TR.S.goals.races||[]).filter(r=>r.type==='hyrox'&&r.date>=today()).sort((a,b)=>a.date<b.date?-1:1)[0]||null; }
 
+// ---------- FAT-LOSS GOAL (เป้าลดไขมัน/เดือน) ----------
+const FG_DEF={minKg:1.5,maxKg:2,startDate:'2026-11-28',startFat:19.3,startWeight:56.1,startLean:36.8,targetPct:28,floorKcal:1200};
+NW.fg=null;
+const fg=()=>Object.assign({},FG_DEF,NW.fg||{});
+const fgDef=g=>({lo:Math.round(g.minKg*7700/30),hi:Math.round(g.maxKg*7700/30)});
+const dTh=d=>TR.dateTh(d)+' '+String(d).slice(0,4);
+function fgState(){
+  const g=fg(), t=today(), sc=lastScans();
+  const b=sc.find(x=>x.date===g.startDate);
+  const startFat=b?fatKg(b):g.startFat, startLean=b?b.weight-fatKg(b):g.startLean, startW=b?b.weight:g.startWeight;
+  const L=sc.length?sc[sc.length-1]:null, ok=!!(L&&L.date>=g.startDate);
+  const curFat=ok?fatKg(L):startFat, curDate=ok?L.date:g.startDate, curW=ok?L.weight:startW, curPct=ok?L.fatPct:(startFat/startW*100);
+  const d=Math.max(0,TR.diffDays(g.startDate,t)), dScan=Math.max(0,TR.diffDays(g.startDate,curDate)), idx=Math.floor(d/30), dIn=d-idx*30;
+  const bandHi=startFat-g.minKg*dScan/30, bandLo=startFat-g.maxKg*dScan/30;
+  const nowHi=startFat-g.minKg*d/30, nowLo=startFat-g.maxKg*d/30;
+  let status=null; if(ok&&dScan>=10) status=curFat<=bandLo+0.3?'fast':(curFat<=bandHi+0.6?'on':'slow');
+  const goalFat=startLean*g.targetPct/(100-g.targetPct), goalW=startLean/(1-g.targetPct/100);
+  return {g,t,startFat,startLean,startW,curFat,curDate,curW,curPct,d,dScan,idx,dayIn:dIn+1,daysLeft:30-dIn,
+    endDate:TR.addDays(g.startDate,30*(idx+1)),endLo:startFat-g.maxKg*(idx+1),endHi:startFat-g.minKg*(idx+1),
+    bandHi,bandLo,nowHi,nowLo,lost:startFat-curFat,status,goalFat,goalW,toGo:Math.max(0,curFat-goalFat),hasScan:ok};
+}
+function renderFat(){
+  const w=$('wtGoal'); if(!w) return;
+  let el=$('wtFat'); if(!el){ el=document.createElement('div'); el.className='tr-card tr-hero'; el.id='wtFat'; w.parentNode.insertBefore(el,w); w.classList.remove('tr-hero'); }
+  const S=fgState(), g=S.g, df=fgDef(g), cap=g.minKg*(S.idx+1), prog=clamp(S.lost/cap*100,0,100);
+  let st='';
+  if(!S.hasScan) st=`<div class="tr-ins"><span class="ic">🩺</span><span>ยังไม่มีสแกนหลังวันเริ่ม — สแกน InBody ซ้ำตอนเช้า ท้องว่าง ประมาณ <b>${dTh(TR.addDays(g.startDate,28))}</b> เพื่อดูว่าไขมันลดตามเป้าไหม (ตัวเลขบนตาชั่งบอกไขมันไม่ได้)</span></div>`;
+  else if(S.dScan<10) st=`<div class="tr-ins"><span class="ic">🩺</span><span>สแกนล่าสุด ${dTh(S.curDate)} (หลังเริ่ม ${S.dScan} วัน) — ยังเร็วเกินไปที่จะดูผล เครื่องคลาดเคลื่อน ±0.5–1 กก. รอสแกนรอบถัดไป</span></div>`;
+  else { const m={fast:['✅','เร็วกว่าเป้า — ตรวจให้แน่ใจว่าไม่ได้กินน้อยเกินหรือเสียกล้ามเนื้อ'],on:['✅','ตรงตามเป้า ทำต่อได้เลย'],slow:['🟡','ช้ากว่าเป้า — ดูแผนรายวันด้านล่าง ว่าส่วนต่างอยู่ที่อาหารหรือกิจกรรม']}[S.status];
+    st=`<div class="tr-ins"><span class="ic">${m[0]}</span><span>สแกน ${dTh(S.curDate)}: ไขมัน ${f1(S.curFat)} กก. (ควรอยู่ราว ${f1(S.bandLo)}–${f1(S.bandHi)} กก. ณ วันนั้น) — ${m[1]}</span></div>`; }
+  const eLo=TR.addDays(S.curDate,Math.round(S.toGo/g.maxKg*30)), eHi=TR.addDays(S.curDate,Math.round(S.toGo/g.minKg*30));
+  el.innerHTML=`<div class="tr-kicker">เป้าลดไขมัน • ${f1(g.minKg)}–${f1(g.maxKg)} กก./เดือน</div>
+    <div class="tr-big">${f1(S.curFat)} <span style="font-size:14px;font-weight:500;color:var(--muted)">กก. ไขมัน (${f1(S.curPct)}%)</span></div>
+    <div class="tr-bar"><i style="width:${prog}%"></i></div>
+    <div class="tr-chips"><span class="tr-chip">เริ่ม ${f1(S.startFat)} กก. • ${TR.dateTh(g.startDate)}</span><span class="tr-chip ${S.lost>0?'g':''}">ลดแล้ว ${f1(Math.max(0,S.lost))} กก.</span><span class="tr-chip p">รอบที่ ${S.idx+1}: วัน ${S.dayIn}/30</span></div>
+    ${st}
+    <table class="tr-table">
+      <tr><td>ควรเหลือ ณ วันนี้ (${TR.dateTh(S.t)})</td><td class="r"><b>${f1(S.nowLo)}–${f1(S.nowHi)}</b> กก.</td></tr>
+      <tr><td>สิ้นสุดรอบนี้ (${TR.dateTh(S.endDate)})</td><td class="r"><b>${f1(S.endLo)}–${f1(S.endHi)}</b> กก.</td></tr>
+      <tr><td>ต้องขาดดุลเฉลี่ย</td><td class="r"><b>${df.lo}–${df.hi}</b> kcal/วัน</td></tr>
+      <tr><td>เป้าใหญ่ ${g.targetPct}% ไขมัน (≈ ${f1(S.goalW)} กก.)</td><td class="r">ไขมัน <b>${f1(S.goalFat)}</b> กก.${S.toGo>0?`<br><span class="mut">เหลือ ${f1(S.toGo)} กก. ≈ ${TR.dateTh(eLo)}–${dTh(eHi)}</span>`:'<br><span class="mut">ถึงเป้าแล้ว 🎉</span>'}</td></tr>
+    </table>
+    ${g.maxKg>2.5?'<div class="tr-warn">เป้าเกิน 2.5 กก./เดือน เร็วเกินไปสำหรับการรักษากล้ามเนื้อและแรงในการซ้อม แนะนำไม่เกิน 2 กก.</div>':''}
+    <div class="tr-hint">สัปดาห์แรกๆ ตาชั่งอาจลดมากกว่าไขมันจริง 1–2 กก. (น้ำ/ไกลโคเจน) และครีเอทีนทำให้น้ำเข้ากล้ามเนื้อ — ให้ดูไขมันจากสแกน InBody ทุก ~4 สัปดาห์ ในเงื่อนไขเดิม (เช้า ท้องว่าง ก่อนออกกำลังกาย) ส่วนเป้าใหญ่คำนวณโดยสมมติว่ากล้ามเนื้อและมวลที่ไม่ใช่ไขมันเท่าเดิม</div>
+    <div class="tr-row"><button class="tr-btn ghost small" onclick="NW.editFg()">ปรับเป้า/เดือน</button><button class="tr-btn ghost small" onclick="NW.resetFg()">เริ่มรอบใหม่จากสแกนล่าสุด</button></div>`;
+}
+NW.editFg=async function(){
+  const g=fg(), v=prompt('เป้าลดไขมันต่อเดือน (กก.) รูปแบบ ต่ำสุด-สูงสุด เช่น 1.5-2',g.minKg+'-'+g.maxKg); if(v===null) return;
+  const m=String(v).replace(/[–—~]/g,'-').match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s*$/); let a,b;
+  if(m){ a=parseFloat(m[1]); b=parseFloat(m[2]); } else { a=b=parseFloat(v); }
+  if(!(a>0&&b>=a&&b<=4)){ toast('ใส่ให้ถูกต้อง เช่น 1.5-2 (ไม่เกิน 4)'); return; }
+  NW.fg=Object.assign({},NW.fg||{},{minKg:a,maxKg:b}); await sset('settings:fatGoal',NW.fg); renderAll(); toast('ปรับเป้าแล้ว');
+};
+NW.resetFg=async function(){
+  const L=lastScans().slice(-1)[0]; if(!L){ toast('ยังไม่มีผลสแกน'); return; }
+  if(!confirm('เริ่มรอบใหม่จากสแกน '+TR.dateTh(L.date)+' (ไขมัน '+f1(fatKg(L))+' กก.)?')) return;
+  NW.fg=Object.assign({},NW.fg||{},{startDate:L.date,startFat:Math.round(fatKg(L)*10)/10,startWeight:L.weight,startLean:Math.round((L.weight-fatKg(L))*10)/10});
+  await sset('settings:fatGoal',NW.fg); renderAll(); toast('เริ่มรอบใหม่แล้ว');
+};
+NW.useBmr=async function(v){
+  targets.bmr=v; try{ await window.storage.set('settings:targets',JSON.stringify(targets),false); }catch(e){ toast('บันทึกไม่สำเร็จ'); return; }
+  const e=$('tBmr'); if(e) e.value=v; try{ renderSummary(); }catch(e2){} renderAll(); toast('ปรับ BMR เป็น '+v+' แล้ว');
+};
+function planHtml(eDays){
+  const g=fg(), df=fgDef(g), fl=g.floorKcal; let M, src;
+  if(eDays.length>=5){ M=eDays.reduce((s,e)=>s+e.tdee+e.burn,0)/eDays.length; src='ประเมินจากที่จดไว้ '+eDays.length+' วัน'; }
+  else { M=targets.bmr*1.375; src='สูตร BMR × 1.375 (ยังไม่รวมออกกำลังกาย — จดอาหาร ≥5 วันเพื่อให้แม่นขึ้น)'; }
+  const inLo=Math.round(M-df.hi), inHi=Math.round(M-df.lo), tooLow=inLo<fl;
+  const sc=(NW.scans||[]).filter(x=>x.bmr>0).sort((a,b)=>a.date<b.date?-1:1).slice(-1)[0];
+  const bmrHint=sc&&Math.abs(sc.bmr-targets.bmr)>=25?`<div class="tr-hint">BMR ล่าสุดจาก InBody (${TR.dateTh(sc.date)}) = ${sc.bmr} kcal แต่ในแอปตั้งไว้ ${targets.bmr} <button class="tr-btn ghost small" onclick="NW.useBmr(${sc.bmr})">ใช้ ${sc.bmr}</button></div>`:'';
+  return `<div class="tr-sub" style="margin-top:0">แผนรายวันสำหรับเป้าไขมัน ${f1(g.minKg)}–${f1(g.maxKg)} กก./เดือน</div>
+    <table class="tr-table">
+      <tr><td>ขาดดุลที่ต้องการ (อาหาร + ออกกำลังกายรวมกัน)</td><td class="r"><b>${df.lo}–${df.hi}</b> kcal/วัน</td></tr>
+      <tr><td>ใช้พลังงานเฉลี่ย (ประเมิน)</td><td class="r"><b>${Math.round(M)}</b> kcal<br><span class="mut" style="font-size:10.5px">${src}</span></td></tr>
+      <tr><td>กินให้อยู่ที่</td><td class="r"><b>${Math.max(fl,inLo)===Math.max(fl,inHi)?'≈ '+Math.max(fl,inLo):Math.max(fl,inLo)+'–'+Math.max(fl,inHi)}</b> kcal${tooLow?'<br><span class="mut" style="font-size:10.5px">ที่เหลือชดเชยด้วยกิจกรรม ≈ '+Math.max(0,Math.round(df.lo-(M-Math.max(fl,inHi))))+'–'+Math.round(df.hi-(M-Math.max(fl,inLo)))+' kcal/วัน</span>':''}</td></tr>
+      <tr><td>เป้าที่ตั้งไว้ในแอป</td><td class="r"><b>${targets.calMin}–${targets.calMax}</b> kcal<br><span class="mut" style="font-size:10.5px">ขาดดุลราว ${Math.round(M-targets.calMax)}–${Math.round(M-targets.calMin)}</span></td></tr>
+      <tr><td>โปรตีน</td><td class="r"><b>${targets.proMin}–${targets.proMax}</b> กรัม</td></tr>
+      <tr><td>ไม่ควรกินต่ำกว่า</td><td class="r"><b>${fl}</b> kcal (BMR ${targets.bmr})</td></tr>
+    </table>
+    ${tooLow?`<div class="tr-warn">ขาดดุล ${df.hi} kcal ด้วยอาหารอย่างเดียวจะต่ำกว่า ${fl} kcal — ไม่แนะนำ ให้ชดเชยด้วยกิจกรรมแทนการกินน้อยลง (ดูด้านล่าง)</div>`:''}
+    ${bmrHint}
+    <div class="tr-sub">ตัวช่วยให้ถึงเป้า (ประมาณการต่อวัน)</div>
+    <div class="tr-ins"><span class="ic">🍚</span><span>ข้าว 200 → 150 กรัม ×2 มื้อ ≈ −130 kcal • กับข้าวไม่ราดน้ำมัน/ไม่ใช่แกงกะทิหรือของทอด ≈ −100 ถึง −200 kcal</span></div>
+    <div class="tr-ins"><span class="ic">🥤</span><span>โปรตีนเชคตวงด้วยเครื่องชั่ง (60 g โปรตีน ≈ 250–300 kcal) ถ้ามื้อหลักมีโปรตีน 25–30 g ลดเหลือ 1 สกู๊ปได้ ≈ −130 kcal</span></div>
+    <div class="tr-ins"><span class="ic">🚶</span><span>เดินเพิ่ม ~3,000 ก้าว ≈ +100–130 kcal • เดินเร็ว/วิ่งเบา 35 นาที 3 ครั้ง/สัปดาห์ ≈ +60–85 kcal เฉลี่ยรายวัน</span></div>
+    <div class="tr-ins"><span class="ic">💪</span><span>ฝึกแรง 2–3 ครั้ง/สัปดาห์ (Body Pump นับได้) + โปรตีน ≥ ${targets.proMin} g + นอน ≥ 7 ชม. เพื่อรักษากล้ามเนื้อขณะขาดดุล</span></div>
+    <div class="tr-hint">ตัวเลขทั้งหมดเป็นการประมาณ นาฬิกามักประเมินแคลออกกำลังกายสูงเกิน (โดยเฉพาะเวท) อย่ากินชดเชยเกินครึ่งหนึ่ง • ถ้าเวียนหัว เพลียมาก ประจำเดือนเลื่อน หรืออาการเบลอกลับมา ให้ลดความเข้มข้นและปรึกษาแพทย์</div>`;
+}
+
 // ---------- WEIGHT ----------
 function wtChart(ser,goal){
   const from=TR.addDays(today(),-60), p=ser.filter(x=>x.date>=from);
@@ -6566,12 +6655,13 @@ function wtChart(ser,goal){
 function sugHtml(){
   const L=lastScans().slice(-1)[0]; if(!L) return '';
   const lean=L.weight-fatKg(L), a=lean/0.72, b=lean/0.70;
-  return `<div class="tr-hint" style="margin-top:8px">💡 จากผลสแกน InBody ล่าสุด (กล้ามเนื้อและมวลที่ไม่ใช่ไขมันราว ${f1(lean)} กก.) น้ำหนัก <b>${f1(a)}–${f1(b)} กก.</b> จะได้ไขมันราว 28–30% ถ้ารักษากล้ามเนื้อไว้ได้ <button class="tr-btn ghost small" onclick="NW.useSug(${Math.round(b*2)/2})">ใช้ ${Math.round(b*2)/2} กก. เป็นเป้าแรก</button></div>`;
+  return `<div class="tr-hint" style="margin-top:8px">💡 จากผลสแกน InBody ล่าสุด (กล้ามเนื้อและมวลที่ไม่ใช่ไขมันราว ${f1(lean)} กก.) น้ำหนัก <b>${f1(a)}–${f1(b)} กก.</b> จะได้ไขมันราว 28–30% ถ้ารักษากล้ามเนื้อไว้ได้ <button class="tr-btn ghost small" onclick="NW.useSug(${Math.round(a*2)/2})">ใช้ ${Math.round(a*2)/2} กก. (≈28% ไขมัน) เป็นเป้าแรก</button></div>`;
 }
 function fatAtTarget(t){ const L=lastScans().slice(-1)[0]; if(!L||!(t>0)) return ''; const lean=L.weight-fatKg(L); const p=(1-lean/t)*100; return p>0&&p<60?`<span class="tr-chip">ไขมัน ≈ ${f1(p)}% (ถ้ากล้ามเนื้อเท่าเดิม)</span>`:''; }
 NW.useSug=function(v){ const e=$('wgTarget'); if(e) e.value=v; };
 function renderWeight(){
   if(!$('wtGoal')) return;
+  renderFat();
   const D=days(), ser=wSeries(D), runs=runsOf(D), g=NW.wg||{}, t=today();
   const cur = ser.length ? (avgW(ser,t,5)||ser[ser.length-1].w) : null;
   const last=ser.length?ser[ser.length-1]:null;
@@ -6579,7 +6669,7 @@ function renderWeight(){
   // --- goal card
   let h='';
   if(!g.target){
-    h=`<div class="tr-kicker">เป้าหมายลดน้ำหนัก</div><div class="tr-title">ตั้งเป้าหมายก่อนนะ</div>
+    h=`<div class="tr-kicker">เป้าน้ำหนัก (ระยะยาว)</div><div class="tr-title">ตั้งน้ำหนักเป้าหมาย</div>
       <div class="tr-grid2"><label>น้ำหนักเป้าหมาย (กก.)<input type="number" id="wgTarget" step="0.1" inputmode="decimal" placeholder="เช่น 50"></label>
       <label>ภายในวันที่ (ไม่บังคับ)<input type="date" id="wgDate"></label>
       <label>รอบเอวเป้าหมาย (นิ้ว ไม่บังคับ)<input type="number" id="wgWaist" step="0.5" inputmode="decimal"></label></div>
@@ -6589,7 +6679,7 @@ function renderWeight(){
   } else {
     const start=g.startWeight||(ser[0]&&ser[0].w)||cur, total=start-g.target, done=cur!=null?start-cur:0, pct=total>0?clamp(done/total*100,0,100):0;
     const left=cur!=null?cur-g.target:null, dl=g.date?TR.diffDays(t,g.date):null;
-    h=`<div class="tr-kicker">เป้าหมายลดน้ำหนัก</div>
+    h=`<div class="tr-kicker">เป้าน้ำหนัก (ระยะยาว)</div>
       <div class="tr-big">${cur!=null?f1(cur):'–'} <span style="font-size:14px;font-weight:500;color:var(--muted)">กก. → เป้า ${f1(g.target)} กก.</span></div>
       <div class="tr-bar"><i style="width:${pct}%"></i></div>
       <div class="tr-chips"><span class="tr-chip">เริ่ม ${f1(start)} กก.</span>${left!=null?`<span class="tr-chip ${left<=0?'g':'p'}">${left<=0?'ถึงเป้าแล้ว 🎉':'เหลืออีก '+f1(left)+' กก.'}</span>`:''}${g.date?`<span class="tr-chip">📅 ${TR.dateTh(g.date)}${dl!=null?` (อีก ${dl} วัน)`:''}</span>`:''}${fatAtTarget(g.target)}</div>
@@ -6598,12 +6688,13 @@ function renderWeight(){
   $('wtGoal').innerHTML=h;
   // --- insights
   const ins=[], add=(ic,tx)=>ins.push(`<div class="tr-ins"><span class="ic">${ic}</span><span>${tx}</span></div>`);
-  const bw=cur||54.5, lo=bw*0.0025, hiR=bw*0.0075, warnR=bw*0.01;
+  const bw=cur||54.5, lo=bw*0.0025, hiR=bw*0.0075, warnR=bw*0.01, G_=fg(), wk={lo:G_.minKg/4.345,hi:G_.maxKg/4.345};
   if(rate==null) add('ℹ️','ยังประเมินอัตราการลดไม่ได้ — ต้องมีน้ำหนักอย่างน้อย 3 ครั้งในช่วง 7 วันขึ้นไป (ชั่งตอนเช้า หลังเข้าห้องน้ำ ก่อนกินอะไร)');
   else {
     const loss=-rate, pctw=loss/bw*100;
     if(loss>warnR) add('⚠️',`ลดเร็วเกินไป: ~${f2(loss)} กก./สัปดาห์ (${f1(pctw)}% ของน้ำหนักตัว) — เกิน 1%/สัปดาห์ เสี่ยงเสียกล้ามเนื้อ เหนื่อยง่าย และ pace วิ่งตก ควรเพิ่มอาหารอีกเล็กน้อย โดยเฉพาะโปรตีนและคาร์บรอบวิ่ง`);
-    else if(loss>=lo) add('✅',`อัตราการลด ~${f2(loss)} กก./สัปดาห์ (${f1(pctw)}%) — อยู่ในช่วงที่เหมาะ (${f2(lo)}–${f2(hiR)} กก./สัปดาห์ สำหรับตัวคุณ) ดีต่อการรักษากล้ามเนื้อขณะซ้อมหนัก`);
+    else if(loss>=wk.lo*0.8) add('✅',`น้ำหนักลด ~${f2(loss)} กก./สัปดาห์ (${f1(pctw)}%) — ตรงกับเป้าไขมัน ${f1(G_.minKg)}–${f1(G_.maxKg)} กก./เดือน (≈ ${f2(wk.lo)}–${f2(wk.hi)} กก./สัปดาห์) ตัวเลขนี้รวมน้ำและกล้ามเนื้อ ไขมันจริงดูจาก InBody`);
+    else if(loss>=lo) add('🟡',`น้ำหนักลด ~${f2(loss)} กก./สัปดาห์ — ช้ากว่าเป้าไขมัน (${f2(wk.lo)}–${f2(wk.hi)} กก./สัปดาห์) ดูการ์ดแผนรายวัน: ข้าว น้ำมัน/กะทิ โปรตีนเชค และก้าวเดิน`);
     else if(loss>-lo) add('🟡',`น้ำหนักนิ่งมา 2–4 สัปดาห์ (เปลี่ยน ${f2(rate)} กก./สัปดาห์) — ดูข้อ "แคลที่จด vs น้ำหนักจริง" ด้านล่าง ว่าส่วนต่างมาจากอะไร`);
     else add('📈',`น้ำหนักขึ้น ~${f2(rate)} กก./สัปดาห์ — ช่วงเริ่มกิน creatine น้ำหนักจะขึ้น 1–2 กก.จากน้ำในกล้ามเนื้อ รอบเดือนและอาหารเค็มก็ทำให้ขึ้นลงได้ ดูแนวโน้ม 3–4 สัปดาห์ ไม่ใช่รายวัน`);
     if(g.target&&cur!=null&&cur>g.target){
@@ -6614,7 +6705,7 @@ function renderWeight(){
   }
   // --- energy balance (last 14 days)
   const eDays=[]; for(let i=0;i<14;i++){ const d=D[TR.addDays(t,-i)]; const e=d&&energy(d); if(e) eDays.push(e); }
-  let eInfo=`<div class="tr-sub" style="margin-top:0">เป้ากินต่อวัน (ตั้งค่าไว้ในแอป)</div><table class="tr-table"><tr><td>พลังงาน</td><td class="r"><b>${targets.calMin}–${targets.calMax}</b> kcal</td></tr><tr><td>โปรตีน</td><td class="r"><b>${targets.proMin}–${targets.proMax}</b> กรัม</td></tr><tr><td>ไม่ควรต่ำกว่า BMR</td><td class="r"><b>${targets.bmr}</b> kcal</td></tr></table><div class="tr-hint">ขาดดุลเล็กน้อยแต่สม่ำเสมอดีกว่าอดหนักแล้วกินเกิน ดูค่าเฉลี่ยทั้งสัปดาห์ ไม่ต้องชดเชยวันที่กินเกิน</div>`;
+  let eInfo=planHtml(eDays);
   if(eDays.length>=5){
     const ad=eDays.reduce((s,e)=>s+e.deficit,0)/eDays.length, ai=eDays.reduce((s,e)=>s+e.intake,0)/eDays.length, ap=eDays.reduce((s,e)=>s+e.pro,0)/eDays.length;
     const exp=ad*7/7700;
@@ -6655,7 +6746,8 @@ function renderWeight(){
 }
 function renderBody(){
   const el=$('wtBody'); if(!el) return; const sc=lastScans();
-  const imp=!sc.some(x=>x.date==='2026-11-14')?`<div class="tr-row"><button class="tr-btn ghost small" onclick="NW.importInbody()">นำเข้าผลสแกน InBody (14 พ.ย. 2026 และประวัติ 8 ครั้ง)</button></div>`:'';
+  const miss=SEED.filter(r=>!sc.some(x=>x.date===r[0])).length;
+  const imp=miss?`<div class="tr-row"><button class="tr-btn ghost small" onclick="NW.importInbody()">นำเข้าผลสแกน InBody ที่ยังไม่มีในแอป (${miss} รายการ)</button></div>`:'';
   if(!sc.length){ el.innerHTML=`<div class="tr-kicker">องค์ประกอบร่างกาย (InBody)</div><div class="tr-hint">ยังไม่มีผลสแกน — กรอกในส่วน "ผลสแกน InBody" ด้านล่าง เพื่อดูแนวโน้มมวลไขมันและกล้ามเนื้อ ซึ่งสำคัญกว่าตัวเลขบนตาชั่ง</div>${imp}`; return; }
   const L=sc[sc.length-1], P=sc[sc.length-2], fm=fatKg(L), lean=L.weight-fm;
   let ch='', note='';
@@ -6676,14 +6768,18 @@ function renderBody(){
     <div class="tr-hint" style="margin-top:6px">น้ำหนักที่ % ไขมันต่างๆ (ถ้ากล้ามเนื้อและมวลที่ไม่ใช่ไขมันเท่าเดิม): 30% → <b>${tg(0.30)}</b> • 28% → <b>${tg(0.28)}</b> • 26% → <b>${tg(0.26)}</b> กก.</div>
     <div class="tr-hint">วัดซ้ำตอนเช้า หลังเข้าห้องน้ำ ก่อนกินอาหาร ห่างกัน 2–4 สัปดาห์ และเลี่ยงช่วงก่อนมีประจำเดือน ค่าจะเทียบกันได้มากกว่าวัดตอนเย็นหลังมื้อใหญ่ เครื่องคลาดเคลื่อนได้ราว ±0.5–1 กก.</div>${imp}`;
 }
-NW.importInbody=async function(){
-  const seed=[['2025-09-20',49.9,29.6,18.9],['2025-10-05',50.2,29.7,19.1],['2025-10-07',50.1,29.6,19.0],['2025-10-17',49.8,29.7,18.8],['2025-11-02',50.6,29.8,19.2],['2026-05-17',52.8,32.9,19.1],['2026-09-05',54.5,34.9,19.0],['2026-11-14',56.5,34.2,20.0]];
+// date, weight kg, fat %, skeletal muscle kg  (2025-02-24 = ครั้งแรกที่ยิม ประมาณจากกราฟ InBody: ไขมัน 14.2 กก.)
+const SEED=[['2025-02-24',49.2,28.9,18.7],['2025-09-20',49.9,29.6,18.9],['2025-10-05',50.2,29.7,19.1],['2025-10-07',50.1,29.6,19.0],['2025-10-17',49.8,29.7,18.8],['2025-11-02',50.6,29.8,19.2],['2026-05-17',52.8,32.9,19.1],['2026-09-05',54.5,34.9,19.0],['2026-11-14',56.5,34.2,20.0],['2026-11-23',55.6,34.3,19.7],['2026-11-28',56.1,34.3,19.9]];
+const SEED_BMR={'2026-11-14':1174,'2026-11-28':1166};
+NW.importInbody=async function(silent){
+  if(silent&&silent.type) silent=false;
   let cur=[]; try{ cur=await loadInbodyScans(); }catch(e){}
   const have=new Set(cur.map(x=>x.date)); let n=0;
-  seed.forEach(r=>{ if(!have.has(r[0])){ cur.push({date:r[0],weight:r[1],fatPct:r[2],muscleKg:r[3],visceral:null,bmr:r[0]==='2026-11-14'?1174:null}); n++; } });
+  SEED.forEach(r=>{ if(!have.has(r[0])){ cur.push({date:r[0],weight:r[1],fatPct:r[2],muscleKg:r[3],visceral:null,bmr:SEED_BMR[r[0]]||null}); n++; } });
+  if(!n){ if(!silent) toast('มีครบแล้ว'); return 0; }
   cur.sort((a,b)=>a.date<b.date?-1:1);
-  try{ await window.storage.set('settings:inbodyScans',JSON.stringify(cur),false); }catch(e){ toast('บันทึกไม่สำเร็จ'); return; }
-  NW.scans=cur; try{ renderInbodyHistory(cur); }catch(e){} renderAll(); toast('นำเข้าผลสแกนแล้ว '+n+' รายการ');
+  try{ await window.storage.set('settings:inbodyScans',JSON.stringify(cur),false); }catch(e){ if(!silent) toast('บันทึกไม่สำเร็จ'); return -1; }
+  NW.scans=cur; try{ renderInbodyHistory(cur); }catch(e){} renderAll(); if(!silent) toast('นำเข้าผลสแกนแล้ว '+n+' รายการ'); return n;
 };
 NW.saveGoal=async function(){
   const tg=parseFloat(val('wgTarget')); if(!(tg>0)){ toast('ใส่น้ำหนักเป้าหมายด้วยค่ะ'); return; }
@@ -6782,7 +6878,8 @@ function renderScore(){
   const kv=e?intake+'<small> kcal</small>':'–';
   const km=e?(left>=0?'เหลือ '+left+' kcal':'เกินเป้า '+(-left)+' kcal'):'ยังไม่จดอาหาร';
   const ed=exDays(D,mon,t), sw=strCount(D,mon,t);
-  el.innerHTML=`<div class="sb" onclick="switchTab('weight')"><div class="l">⚖️ ลดน้ำหนัก</div><div class="v">${S.cur!=null?f1(S.cur):'–'}<small> กก.</small></div><div class="m">${wl}</div><div class="m">${wsub}</div></div>
+  const F=fgState(), wline=S.cur!=null?('น้ำหนัก '+f1(S.cur)+' กก.'+(S.rate!=null&&Math.abs(S.rate)>=0.05?' • '+(S.rate<0?'↓':'↑')+f2(Math.abs(S.rate))+'/สัปดาห์':' • นิ่ง')):'ยังไม่ชั่งน้ำหนัก';
+  el.innerHTML=`<div class="sb" onclick="switchTab('weight')"><div class="l">🔥 ลดไขมัน (InBody)</div><div class="v">${f1(F.curFat)}<small> กก.</small></div><div class="m">ลดแล้ว ${f1(Math.max(0,F.lost))} / เป้า ${f1(F.g.minKg)}–${f1(F.g.maxKg)} กก.</div><div class="m">วัน ${F.dayIn}/30 • ${wline}</div></div>
     <div class="sb" onclick="document.getElementById('foodList')&&document.getElementById('foodList').scrollIntoView({behavior:'smooth'})"><div class="l">🍽️ กินวันนี้</div><div class="v">${kv}</div><div class="m">${km}</div><div class="m">โปรตีน ${pro}/${targets.proMin} g</div></div>
     <div class="sb" onclick="switchTab('train')"><div class="l">🚶 สัปดาห์นี้</div><div class="v">${ed}<small> วัน</small></div><div class="m">ฝึกแรง ${sw}/2 ครั้ง</div><div class="m">วิ่ง ${f1(S.wk)} กม.</div></div>`;
 }
@@ -6791,11 +6888,12 @@ function renderWeekly(){
   const from=TR.addDays(t,-6); const ds=[]; for(let i=0;i<7;i++){ ds.push(D[TR.addDays(t,-i)]||null); }
   const ex=ds.filter(d=>d&&(d.exercises||[]).some(e=>e.minutes>=15)).length;
   const sl=ds.filter(d=>d&&d.sleep>0).map(d=>d.sleep), slAvg=sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:null;
-  const en=ds.map(d=>d&&energy(d)).filter(Boolean), kc=en.length?en.reduce((a,e)=>a+e.intake,0)/en.length:null, pr=en.length?en.reduce((a,e)=>a+e.pro,0)/en.length:null;
+  const en=ds.map(d=>d&&energy(d)).filter(Boolean), kc=en.length?en.reduce((a,e)=>a+e.intake,0)/en.length:null, pr=en.length?en.reduce((a,e)=>a+e.pro,0)/en.length:null, avgDef=en.length?en.reduce((a,e)=>a+e.deficit,0)/en.length:null, FGd=fgDef(fg());
   const runs7=S.runs.filter(r=>r.date>=from);
   const sw7=strCount(D,from,t);
   add('🏃',`วิ่ง ${runs7.length} ครั้ง รวม ${f1(runs7.reduce((a,r)=>a+r.km,0))} กม.${S.pw?` (แผนสัปดาห์นี้ ${f1(S.pw.km)} กม. • สัปดาห์นี้ทำแล้ว ${f1(S.wk)})`:''} • ออกกำลังกาย ${ex}/7 วัน • ฝึกแรง/ครอสเทรน ${sw7} ครั้ง`);
   add('⚖️',S.rate!=null?`น้ำหนักแนวโน้ม ${Math.abs(S.rate)<0.05?'นิ่ง':(S.rate<0?'ลด ':'เพิ่ม ')+f2(Math.abs(S.rate))+' กก./สัปดาห์'}${kc?` • กินเฉลี่ย ${Math.round(kc)} kcal, โปรตีน ${Math.round(pr)} g (${en.length} วันที่จด)`:''}`:'ยังประเมินแนวโน้มน้ำหนักไม่ได้ (ต้องชั่ง ≥3 ครั้ง)');
+  if(avgDef!=null&&en.length>=3) add(avgDef>=FGd.lo*0.9?'🔥':'🔎',`เป้าไขมัน ${f1(fg().minKg)}–${f1(fg().maxKg)} กก./เดือน ต้องขาดดุล ${FGd.lo}–${FGd.hi} kcal/วัน • 7 วันล่าสุดขาดดุลเฉลี่ย ~${Math.round(avgDef)} (${en.length} วันที่จด)`);
   if(slAvg!=null) add(slAvg<6?'⚠️':'😴',`นอนเฉลี่ย ${slAvg.toFixed(1)} ชม.${slAvg<6?' — ต่ำเกินไปสำหรับการลดไขมัน พัฒนา pace และฟื้นตัว':''}`);
   if(S.A.race&&TR.diffDays(t,S.A.race.date)<=120) add('🏋️',`Hyrox อีก ${TR.diffDays(t,S.A.race.date)} วัน • มีเวลาสถานี ${S.A.known}/8${S.A.predicted?` • คาดจบ ${TR.fmtTime(S.A.predicted)}`:''}`);
   // one priority (weight loss first)
@@ -6803,6 +6901,8 @@ function renderWeekly(){
   if(slAvg!=null&&slAvg<5.5) pri='นอนให้ได้ ≥ 6.5 ชม. ก่อน — เป็นตัวแปรเดียวที่ช่วยทั้งลดไขมัน ลดความอยากของหวาน และฟื้นตัว';
   else if(S.rate!=null&&-S.rate>(S.cur||54.5)*0.01) pri='ลดเร็วเกินไป — เพิ่มอาหาร (โปรตีน+คาร์บรอบวิ่ง) อีกเล็กน้อย เพื่อรักษากล้ามเนื้อ';
   else if(kc&&en.length>=3&&kc>targets.calMax*1.12) pri='กินเฉลี่ยเกินเป้า (~'+Math.round(kc)+' kcal) — ดูของหวาน ซอส เครื่องดื่ม และของกินเล่นที่ลืมจด วันที่กินเกินไม่ต้องอดชดเชย แค่วันถัดไปกลับมาตามแผน';
+  else if(avgDef!=null&&en.length>=4&&avgDef<FGd.lo*0.7) pri='ขาดดุลเฉลี่ย ~'+Math.round(avgDef)+' kcal/วัน ต่ำกว่าที่ต้องใช้ถึงเป้าไขมัน ('+FGd.lo+'+) — ลองลดข้าวมื้อละ ~50 กรัม เลือกกับข้าวไม่ราดมัน/กะทิ ชั่งโปรตีนเชคให้ตรง และเดินเพิ่ม';
+  else if(avgDef!=null&&en.length>=4&&avgDef>FGd.hi+250) pri='ขาดดุลเฉลี่ย ~'+Math.round(avgDef)+' kcal/วัน มากกว่าเป้า ('+FGd.hi+') — เสี่ยงเสียกล้ามเนื้อและเพลีย เพิ่มอาหารเล็กน้อย โดยเฉพาะโปรตีนและคาร์บรอบออกกำลังกาย';
   else if(sw7<2&&dwk>=3) pri='ฝึกแรงยังไม่ถึง 2 ครั้งในรอบ 7 วัน — ฝึก 30 นาที (สควอต เดดลิฟต์เบา พุชอัพ พายยาง) แล้วบันทึกไว้ เพื่อรักษากล้ามเนื้อและให้ % ไขมันลด ไม่ใช่แค่น้ำหนักลด';
   else if(pr&&pr<targets.proMin*0.85) pri='โปรตีนเฉลี่ย ~'+Math.round(pr)+' g ต่ำกว่าเป้า '+targets.proMin+' g — เพิ่มไข่ โยเกิร์ต อกไก่ ในมื้อเช้าและของว่าง ช่วยอิ่มและรักษากล้ามเนื้อ';
   else if(!NW.wg||!NW.wg.target) pri='ตั้งน้ำหนักเป้าหมายในแท็บ "น้ำหนัก" เพื่อให้แอปประเมินอัตราลดที่เหมาะสม';
@@ -6836,15 +6936,15 @@ NW.toggleLegacy=function(){ const on=document.body.classList.toggle('show-legacy
 // refresh when data changes
 if(typeof renderSummary==='function'){ const _r=renderSummary; renderSummary=function(){ const r=_r.apply(this,arguments); try{ renderScore(); renderWeekly(); const v=document.querySelector('#view-weight.active,#view-hyrox.active'); if(v){ renderWeight(); renderHyroxTab(); } }catch(e){} return r; }; }
 NW.init=async function(){
-  NW.wg=await sget('settings:weightGoal');
+  NW.wg=await sget('settings:weightGoal'); NW.fg=await sget('settings:fatGoal');
   try{ NW.scans=await loadInbodyScans(); }catch(e){}
+  try{ if(!localStorage.getItem('ht:seed20261128')){ const n=await NW.importInbody(true); if(n>=0) localStorage.setItem('ht:seed20261128','1'); } }catch(e){}
   if(typeof renderInbodyHistory==='function'){ const _ri=renderInbodyHistory; renderInbodyHistory=function(sc){ if(sc&&sc.length>=0) NW.scans=sc; const r=_ri.apply(this,arguments); try{ renderBody(); renderScore(); }catch(e){} return r; }; }
   try{ if(localStorage.getItem('ht:legacy')==='1'){ document.body.classList.add('show-legacy'); const b=$('legacyBtn'); if(b) b.textContent='ซ่อนส่วนเสริมเก่าในหน้าวันนี้'; } }catch(e){}
   renderAll(); setTimeout(renderAll,1500); setTimeout(renderAll,4000);
 };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>NW.init(),300)); else setTimeout(()=>NW.init(),300);
 })();
-
 </script>
 </body>
 </html>
