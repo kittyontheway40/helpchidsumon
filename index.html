@@ -666,6 +666,31 @@
   .tr-table td,.tr-table th{border-color:#F1EDFA;}
   .toast{border-radius:16px;}
 
+
+  /* ===== motion + one-tap logging ===== */
+  .view.active{animation:vfade .28s ease both;}
+  @keyframes vfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .wk-sl{animation:wkSl .26s cubic-bezier(.2,.8,.2,1) both;} .wk-sr{animation:wkSr .26s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes wkSl{from{opacity:.0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  @keyframes wkSr{from{opacity:.0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+  .wk-today{position:relative;overflow:hidden;}
+  .wk-rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px;}
+  .wk-rg{position:relative;text-align:center;}
+  .wk-rg svg{width:100%;max-width:92px;display:block;margin:0 auto;transform:rotate(-90deg);}
+  .wk-rg circle{fill:none;stroke-width:8;} .wk-rg .bg{stroke:#EFEAF8;} .wk-rg .fg{stroke-linecap:round;transition:stroke-dashoffset .95s cubic-bezier(.2,.8,.2,1);}
+  .wk-rv{position:absolute;left:0;right:0;top:calc(50% - 26px);display:flex;flex-direction:column;align-items:center;line-height:1.1;}
+  .wk-rv b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);} .wk-rv span{font-size:10.5px;color:var(--muted);}
+  .wk-rl{font-size:12px;color:var(--muted);margin-top:2px;}
+  .wk-acts{display:grid;gap:8px;margin:6px 0 10px;}
+  .wk-big{border:none;border-radius:16px;min-height:50px;font-size:15px;font-weight:600;color:#fff;background:var(--purple);box-shadow:0 10px 20px -10px rgba(94,67,174,.7);cursor:pointer;transition:transform .12s;}
+  .wk-big.alt{background:var(--green);box-shadow:0 10px 20px -10px rgba(61,181,134,.8);}
+  .wk-big.done{background:var(--field);color:var(--purple-dark);box-shadow:none;} .wk-big:active{transform:scale(.98);} .wk-big:disabled{opacity:.9;}
+  .wk-log{width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:var(--purple-dark);font-size:18px;font-weight:700;box-shadow:0 4px 10px -4px rgba(94,67,174,.5);cursor:pointer;flex:none;transition:transform .12s,background .2s;}
+  .wk-log.on{background:var(--green);color:#fff;} .wk-log:active{transform:scale(.9);}
+  .wk-conf{position:absolute;inset:0;pointer-events:none;overflow:visible;}
+  .wk-conf i{position:absolute;width:8px;height:12px;border-radius:2px;opacity:0;animation:wkConf 1.1s ease-out forwards;}
+  @keyframes wkConf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),calc(var(--y) * -1)) rotate(var(--r))}}
+  @media (prefers-reduced-motion:reduce){ .view.active,.wk-sl,.wk-sr{animation:none;} .wk-rg .fg{transition:none;} }
   /* weekly plan card: kcal as the hero numeral */
   .wk-card{border:none;box-shadow:var(--shadow);}
   .wk-today{background:linear-gradient(150deg,#FFFFFF 0%,#F7F2FF 55%,#FFF0F6 100%);}
@@ -5343,7 +5368,7 @@ _recipeSearchInputEl.addEventListener('keydown', (e)=>{
 
 <script>
 (function(){
-  var OPEN=['มื้ออาหาร','ออกกำลังกาย','น้ำดื่ม','💓 การฟื้นตัว (Recovery)','📊 สรุป 7 วันล่าสุด'];
+  var OPEN=['มื้ออาหาร','ออกกำลังกาย'];
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function init(){
@@ -5354,13 +5379,13 @@ _recipeSearchInputEl.addEventListener('keydown', (e)=>{
       while(t.nextSibling){ body.appendChild(t.nextSibling); }
       sec.appendChild(body);
       var chev=document.createElement('span'); chev.className='sec-chev'; chev.textContent='▾'; t.appendChild(chev);
-      var stored=lsGet('ht:sec:'+name);
-      var open = stored!==null ? stored==='1' : (OPEN.indexOf(name)>-1 || name.indexOf('การนอน')===0);
+      var stored=lsGet('ht:sec2:'+name);
+      var open = stored!==null ? stored==='1' : (OPEN.indexOf(name)>-1);
       if(!open) sec.classList.add('collapsed');
       t.addEventListener('click',function(e){
         if(e.target.closest('button,a,input,select')) return;
         sec.classList.toggle('collapsed');
-        lsSet('ht:sec:'+name, sec.classList.contains('collapsed')?'0':'1');
+        lsSet('ht:sec2:'+name, sec.classList.contains('collapsed')?'0':'1');
       });
     });
     var btn=document.getElementById('mascotEditBtn');
@@ -7161,7 +7186,8 @@ function dayModel(w,i){
   const carbTag=carb>=190?'คาร์บสูง':(carb>=160?'คาร์บปานกลาง–สูง':'คาร์บปานกลาง');
   return {i,date:d.date,d,bp,km,long,am,burn,eat,M,shake,shakeK,pro,fat,carb,carbTag,F,FP,meals,pre,def:Math.round(M+burn-eat)};
 }
-function runKm(date){ const D=(TR.S&&TR.S.days)||{}; let k=0, bp=false; ((D[date]&&D[date].exercises)||[]).forEach(e=>{ if(e&&e.run&&e.run.km>0) k+=e.run.km; if(/body\s*pump/i.test(e&&e.name||'')) bp=true; }); return {km:k,bp}; }
+function dayObj(date){ try{ if(typeof currentDate!=='undefined'&&date===currentDate) return dayData; }catch(e){} return ((TR.S&&TR.S.days)||{})[date]||null; }
+function runKm(date){ const D=dayObj(date); let k=0, bp=false; ((D&&D.exercises)||[]).forEach(e=>{ if(e&&e.run&&e.run.km>0) k+=e.run.km; if(/body\s*pump/i.test(e&&e.name||'')) bp=true; }); return {km:k,bp}; }
 const f1=x=>String(Math.round(x*10)/10);
 
 function render(){
@@ -7232,7 +7258,53 @@ function swipe(el,onL,onR){
   el.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('button,input,.wk-tw'))){ x0=x1=e.clientX; y0=y1=e.clientY; t0=Date.now(); } });
   el.addEventListener('pointerup',e=>{ if(e.pointerType==='mouse'&&x0!=null){ x1=e.clientX; y1=e.clientY; fin(); } });
 }
-WK.tgo=n=>{ WK.tdate=n===0?null:TR.addDays(WK.tdate||today(),n); WK.today(); };
+const MT={lunch:'อาหารกลางวัน',dinner:'อาหารเย็น',snack:'ของว่าง',shake:'เครื่องดื่ม'};
+async function mutateDay(date,fn){
+  if(typeof currentDate!=='undefined'&&date===currentDate){
+    fn(dayData);
+    try{ renderFoodList(); renderExList(); renderSummary(); renderTrainingAdvice(); }catch(e){}
+    await saveDay();
+  } else {
+    let d=null; try{ const r=await window.storage.get('entries:'+date,false); d=r&&r.value?JSON.parse(r.value):null; }catch(e){}
+    if(!d) d={foods:[],exercises:[],sleep:null,waist:null,weight:null,waterLog:[],activityLevel:'office',exercisePlan:[],selfCare:{}};
+    d.foods=d.foods||[]; d.exercises=d.exercises||[]; fn(d);
+    try{ await window.storage.set('entries:'+date,JSON.stringify(d),false); }catch(e){ try{showToast('บันทึกไม่สำเร็จ');}catch(_){} }
+    TR.S.days[date]=d;
+  }
+  try{ TR.refresh(); }catch(e){}
+  WK.today(); if($('view-week')&&$('view-week').classList.contains('active')) render();
+}
+function planMealsLogged(date){ const D=dayObj(date); const o={}; ((D&&D.foods)||[]).forEach(f=>{ if(f.planMeal) o[f.planMeal]=true; }); return o; }
+function foodEntry(date,x){ return {id:'plan-'+date+'-'+x.id,dateTime:new Date().toISOString(),mealType:MT[x.id]||'ของว่าง',foodId:null,foodName:'ตามแผน: '+x.t.replace(/ \(.*$/,''),quantity:1,unit:'มื้อ',caloriesKcal:Math.round(x.k),proteinG:x.p,carbsG:x.c,fatG:x.f,sugarG:0,sodiumMg:0,nutritionMethod:'แผนสัปดาห์ (ประมาณ)',confidence:'plan',sourceName:'',sourceUrl:'',planMeal:x.id}; }
+WK.logMeal=async(date,id)=>{ const w=planWeek(TR.monday(date)); if(!w) return; const m=dayModel(w,TR.diffDays(w.start,date)); const x=m.meals.find(y=>y.id===id); if(!x) return;
+  const on=planMealsLogged(date)[id];
+  await mutateDay(date,d=>{ d.foods=(d.foods||[]).filter(f=>f.planMeal!==id); if(!on) d.foods.push(foodEntry(date,x)); });
+  try{ showToast(on?'ยกเลิกแล้ว':'บันทึกแล้ว: '+x.t.replace(/ \(.*$/,'')+' ~'+x.k+' kcal'); }catch(e){} };
+WK.logAllMeals=async(date)=>{ const w=planWeek(TR.monday(date)); if(!w) return; const m=dayModel(w,TR.diffDays(w.start,date)); const lg=planMealsLogged(date);
+  await mutateDay(date,d=>{ m.meals.forEach(x=>{ if(!lg[x.id]) d.foods.push(foodEntry(date,x)); }); });
+  try{ showToast('บันทึกอาหารตามแผนทั้งวันแล้ว'); }catch(e){} };
+function planEx(date){ const D=dayObj(date); return ((D&&D.exercises)||[]).filter(e=>e.planned); }
+WK.logWorkout=async(date)=>{ const w=planWeek(TR.monday(date)); if(!w) return; const m=dayModel(w,TR.diffDays(w.start,date)); const has=planEx(date).length>0;
+  const kg=(typeof dayData!=='undefined'&&dayData.weight)||56;
+  await mutateDay(date,d=>{ d.exercises=(d.exercises||[]).filter(e=>!e.planned); if(has) return;
+    if(m.km>0){ const sec=Math.round(m.km*590); const kcal=(TR.runKcal?TR.runKcal(m.km,sec,kg,0):Math.round(m.km*kg*0.95));
+      d.exercises.push({name:'วิ่ง',minutes:Math.round(sec/60*10)/10,kcal,est:true,planned:true,run:{km:m.km,sec,hr:null,incline:0,rpe:null,kind:m.long?'long':'easy',surface:'outdoor',note:'ตามแผน (ประมาณ)'}}); }
+    if(m.bp) d.exercises.push({name:'Body Pump',minutes:60,kcal:300,est:true,planned:true}); });
+  try{ showToast(has?'ยกเลิกแล้ว':'บันทึกการซ้อมตามแผนแล้ว'); }catch(e){} };
+WK.editRun=async(date)=>{ const e=planEx(date).find(x=>x.run); if(!e) return; const km=parseFloat(prompt('วิ่งจริงกี่กม.?',e.run.km)); if(!(km>0)) return; const mins=parseFloat(prompt('ใช้เวลากี่นาที?',Math.round(e.run.sec/60))); if(!(mins>0)) return;
+  const kg=(typeof dayData!=='undefined'&&dayData.weight)||56;
+  await mutateDay(date,d=>{ const x=(d.exercises||[]).find(y=>y.planned&&y.run); if(!x) return; x.run.km=km; x.run.sec=Math.round(mins*60); x.minutes=mins; x.kcal=(TR.runKcal?TR.runKcal(km,x.run.sec,kg,0):Math.round(km*kg*0.95)); x.run.note='ปรับตามจริง'; }); };
+function eaten(date){ const D=dayObj(date); const f=(D&&D.foods)||[]; return {k:f.reduce((a,x)=>a+Number(x.caloriesKcal||0),0),p:f.reduce((a,x)=>a+Number(x.proteinG||0),0)}; }
+const RC=2*Math.PI*34;
+function ring(id,pct,col,val,tot,lab,fmt){ const p=Math.max(0,Math.min(1,pct)); return `<div class="wk-rg"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" id="${id}" data-p="${p}" stroke="${col}" style="stroke-dasharray:${RC};stroke-dashoffset:${RC}"/></svg><div class="wk-rv"><b data-to="${val}" data-fmt="${fmt||0}">0</b><span>/ ${tot}</span></div><div class="wk-rl">${lab}</div></div>`; }
+function countUp(root,animate){ root.querySelectorAll('[data-to]').forEach(el=>{ const to=parseFloat(el.dataset.to)||0, fm=+el.dataset.fmt||0; const show=v=>el.textContent=fm?v.toFixed(fm):Math.round(v);
+  if(!animate||window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){ show(to); return; }
+  const t0=performance.now(), D=800; (function f(t){ const k=Math.min(1,(t-t0)/D), e=1-Math.pow(1-k,3); show(to*e); if(k<1) requestAnimationFrame(f); })(t0); }); }
+function confetti(el){ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return; const box=document.createElement('div'); box.className='wk-conf';
+  const cols=['#E8699F','#3DB586','#8467D3','#F4B740']; for(let i=0;i<18;i++){ const sp=document.createElement('i'); sp.style.cssText=`--x:${(Math.random()*2-1)*140}px;--y:${-60-Math.random()*120}px;--r:${Math.random()*540}deg;background:${cols[i%4]};left:50%;top:30%;animation-delay:${Math.random()*.12}s`; box.appendChild(sp); }
+  el.appendChild(box); setTimeout(()=>box.remove(),1500); }
+WK._lastKey=null; WK._done={}; WK._dir=0;
+WK.tgo=n=>{ WK._dir=n; WK.tdate=n===0?null:TR.addDays(WK.tdate||today(),n); WK.today(); };
 WK.today=function(){
   const el=$('todayCardWK')||$('todayTrainCard'); if(!el||!TR.S||!TR.S.plan) return;
   swipe(el,()=>WK.tgo(1),()=>WK.tgo(-1));
@@ -7242,15 +7314,26 @@ WK.today=function(){
   const back=isT?'':`<button class="wk-chip p" style="border:none;cursor:pointer;margin:0 0 8px" onclick="WK.tgo(0)">↩ กลับมาวันนี้</button>`;
   el.className='wk-card wk-today'; el.id='todayTrainCard';
   if(!w||i<0||i>6){ el.innerHTML=nav+back+'<div class="wk-sub">ยังไม่มีแผนของวันนี้ — ส่งตารางซ้อมมาให้ฉันใส่ได้เลยค่ะ</div><div class="wk-sub">ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน</div>'; return; }
-  const m=dayModel(w,i), done=runKm(d);
+  const m=dayModel(w,i), done=runKm(d), eat=eaten(d), lg=planMealsLogged(d), pe=planEx(d), exDone=pe.length>0;
   const lbl=m.km?((m.d.lbl||('≥ '+f1(m.km)))+' กม.'):'พัก';
-  el.innerHTML=nav+back+`<div class="wk-dt" style="font-size:17px">${esc(m.d.title)}</div>
-    <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''} ${m.am?'🌅 เช้า':'🌙 ค่ำ'}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}${done.km>0?`<span class="wk-chip g">✅ วิ่งแล้ว ${f1(done.km)} กม.</span>`:''}<span class="wk-chip">${m.carbTag}</span></div>
+  const animate=WK._lastKey!==d; const dir=WK._dir; WK._lastKey=d;
+  const allMeals=m.meals.every(x=>lg[x.id]);
+  el.innerHTML=nav+back+`<div class="wk-dt" style="font-size:18px">${esc(m.d.title)}</div>
+    <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''} ${m.am?'🌅 เช้า':'🌙 ค่ำ'}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}<span class="wk-chip">${m.carbTag}</span></div>
     ${m.pre?`<div class="wk-hint" style="background:#FFF6E9">🌅 ${esc(m.pre)}</div>`:''}
-    ${macroBlock(m)}`+
-    m.meals.map(x=>`<div class="wk-meal wk-mini"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal • P ${x.p} C ${x.c}</em></div></div>`).join('')+
-    `<div class="wk-sub">เชค ${m.shake} g + ครีเอทีน • 💊 บี/ดี/Q10 พร้อมมื้อกลางวัน • ซี พร้อมมื้อเย็น • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน (v4)</div>
-    <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn" onclick="WK.start=null;WK.sel=null;switchTab('week')">ดูเมนู & ปรับวิ่งเช้า/ค่ำ</button><button class="tr-btn green" onclick="TR.go('runlog',true)">บันทึกการวิ่ง</button></div>`;
+    <div class="wk-rings">${ring('rgK',eat.k/m.eat,'#3DB586',Math.round(eat.k),m.eat,'kcal')}${ring('rgP',eat.p/m.pro,'#E8699F',Math.round(eat.p),m.pro,'โปรตีน g')}${ring('rgR',m.km?done.km/m.km:(exDone?1:0),'#8467D3',done.km,m.km?f1(m.km):'–','วิ่ง กม.',1)}</div>
+    <div class="wk-sub" style="text-align:center;margin:0 0 8px">เป้าวันนี้: โปรตีน ${m.pro} • คาร์บ ${m.carb} • ไขมัน ${m.fat} g</div>
+    <div class="wk-acts"><button class="wk-big ${allMeals?'done':''}" onclick="WK.logAllMeals('${d}')" ${allMeals?'disabled':''}>${allMeals?'✓ บันทึกอาหารครบแล้ว':'🍽 กินตามแผนทั้งวัน'}</button><button class="wk-big alt ${exDone?'done':''}" onclick="WK.logWorkout('${d}')">${exDone?'✓ ซ้อมแล้ว (แตะเพื่อยกเลิก)':'✅ ซ้อมตามแผนแล้ว'}</button></div>
+    ${exDone&&pe.some(x=>x.run)?`<div class="wk-sub" style="margin-top:-2px">ตัวเลขวิ่งเป็นค่าตามแผน <a href="javascript:void 0" onclick="WK.editRun('${d}')" style="color:var(--purple-dark);font-weight:600">แก้เป็นระยะ/เวลาจริง</a></div>`:''}`+
+    m.meals.map(x=>{ const on=lg[x.id]; return `<div class="wk-meal wk-mini${on?' on':''}"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div style="flex:1"><b>${x.t}</b> <em>~${x.k} kcal • P ${x.p} C ${x.c}</em></div><button class="wk-log${on?' on':''}" onclick="WK.logMeal('${d}','${x.id}')">${on?'✓':'+'}</button></div>`; }).join('')+
+    `<div class="wk-sub">เชค ${m.shake} g + ครีเอทีน • 💊 บี/ดี/Q10 พร้อมมื้อกลางวัน • ซี พร้อมมื้อเย็น • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน (v5)</div>
+    <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn ghost" onclick="WK.start=null;WK.sel=null;switchTab('week')">เมนู & วิ่งเช้า/ค่ำ</button><button class="tr-btn ghost" onclick="TR.go('runlog',true)">บันทึกวิ่งเอง</button></div>`;
+  // motion: slide on day change, rings + count-up on first paint of a day, confetti on completing the day
+  if(animate&&dir){ el.classList.remove('wk-sl','wk-sr'); void el.offsetWidth; el.classList.add(dir>0?'wk-sl':'wk-sr'); }
+  countUp(el,animate);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.querySelectorAll('circle.fg').forEach(c=>{ const p=+c.dataset.p; if(!animate) c.style.transition='none'; c.style.strokeDashoffset=RC*(1-p); }); }));
+  const ok=(m.km?done.km>=m.km*0.7:true)&&eat.k>=m.eat*0.85&&eat.p>=105*0.9;
+  if(ok&&!WK._done[d]&&(eat.k>0)){ WK._done[d]=1; if(!animate){ confetti(el); try{ showToast('ครบตามแผนวันนี้แล้ว 🎉'); }catch(e){} } } if(!ok) WK._done[d]=0;
 };
 WK.pick=i=>{ WK.sel=i; render(); };
 WK.shift=n=>{ WK.start=TR.addDays(WK.start||TR.monday(today()),7*n); WK.sel=null; render(); };
