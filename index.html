@@ -5570,11 +5570,39 @@ async function sget(k){ try{ const r=await window.storage.get(k,false); return r
 async function sset(k,o){ try{ await window.storage.set(k,JSON.stringify(o),false); }catch(e){} }
 const defGoals = () => ({maxHr:191, runDays:5, baselineKm:null, ref:null, races:[], primaryId:null});
 
+// ---------- hand-written week overrides (แผนที่ผู้ใช้กำหนดเอง ทับแผนอัตโนมัติ) ----------
+const BP_NOTE='Body Pump 18:30 (ยกหนัก) เว้นระยะจากการวิ่งอย่างน้อย 2–3 ชม. (ถ้า BP ก่อน ให้วิ่งหลัง ~21:00)';
+const RUN_STRUCT='โครงสร้าง: วอร์มอัพ 1 กม. → วิ่งหลัก 3–4 กม. → เสริมระยะ 0.5–1 กม. → คูลดาวน์ 0.5 กม.';
+const PACE_NOTE='เพซหลัก ≈ 8:00–9:15/กม. (6.5–7.5 กม./ชม.) วิ่งช่วงค่ำหลังเลิกงาน • ถ้าเหนื่อยหรือ HR สูงให้ช้าลงได้ ไม่ต้องฝืนเพซ';
+const WEEK_OVERRIDES=[{
+  start:'2026-11-30', phase:'Build',
+  note:'แผนสัปดาห์ 2 (กำหนดเอง): วิ่งทุกวัน ≥5 กม. + Body Pump จ/พ/ศ — ระยะรวม ≥41–49 กม. เวลาวิ่งรวม 6.5–7.5 ชม. เป้า: วิ่งต่อเนื่อง 3–4 กม. (เพิ่มจาก 2.09) • ปริมาณนี้เกือบ 2 เท่าของสัปดาห์ก่อน (19 กม.) และไม่มีวันพัก: ถ้าเจ็บแปลบ (เข่า/หน้าแข้ง/ส้นเท้า) เพลียมาก หรือ HR ~180+ ซ้ำๆ ให้เปลี่ยนเป็นเดินเบาหรือพัก แล้วปรึกษาแพทย์ • นอน 7–9 ชม. และกินโปรตีนให้พอ',
+  days:[
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งโฟกัสความอึด',km:6,desc:'วิ่ง ≥6 กม. โฟกัสความอึด วิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งเพิ่มระยะต่อเนื่อง',km:6,desc:'วิ่ง ≥6–7 กม. เพิ่มระยะวิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งสบาย รักษาจังหวะ',km:6,desc:'วิ่ง ≥6 กม. วิ่งสบายๆ รักษาจังหวะ แล้วคูลดาวน์ยืดเหยียด • '+PACE_NOTE},
+    {t:'long',title:'Long Run',km:8,desc:'วิ่งยาว ≥8–10 กม. สร้างความทนทาน • เริ่มช้าๆ พกน้ำ • '+PACE_NOTE}
+  ]
+}];
+function applyWeekOverrides(){
+  const p=S.plan; if(!p||!p.weeks) return false; let ch=false;
+  WEEK_OVERRIDES.forEach(o=>{
+    const w=p.weeks.find(x=>x.start===o.start); if(!w||w.custom===o.start) return;
+    o.days.forEach((d,i)=>{ const t=w.days[i]; if(t) Object.assign(t,{t:d.t,title:d.title,km:d.km,desc:d.desc}); });
+    w.phase=o.phase; w.note=o.note; w.custom=o.start;
+    w.km=r05(w.days.reduce((a,x)=>a+(x.t==='race'?0:(x.km||0)),0)); w.vol=w.km; ch=true;
+  });
+  return ch;
+}
 async function loadSettings(){
   const g = await sget('settings:trainGoals');
   S.goals = Object.assign(defGoals(), g||{});
   if(!Array.isArray(S.goals.races)) S.goals.races=[];
   S.plan = await sget('settings:trainPlan');
+  if(applyWeekOverrides()) await sset('settings:trainPlan',S.plan);
 }
 async function loadAllDays(){
   try{
@@ -5656,7 +5684,7 @@ async function genPlan(){
   const plan = TR.generatePlan({today:todayISO(), race:primaryRace(), runDays:g.runDays, baselineKm:base, vdot:v.v, vdotSrc:v.src, maxHr:g.maxHr});
   plan.baselineAuto = !g.baselineKm;
   plan.checks = (old && old.checks) || {};
-  S.plan = plan; await sset('settings:trainPlan', plan);
+  S.plan = plan; applyWeekOverrides(); await sset('settings:trainPlan', plan);
 }
 
 // ---------- status of each planned day ----------
@@ -5673,7 +5701,7 @@ function dayStatus(day, RB, D){
     if(km>0) return {ic:'🟡',s:'partial'};
     if(checked) return {ic:'✅',s:'done'};
   } else {
-    if(checked || exs.some(e=>/เวท|BodyPump|Hyrox/i.test(e.name||'') || e.hyrox)) return {ic:'✅',s:'done'};
+    if(checked || exs.some(e=>/เวท|body\s*pump|Hyrox/i.test(e.name||'') || e.hyrox)) return {ic:'✅',s:'done'};
   }
   return date<t ? {ic:'⚪',s:'missed'} : {ic:'⬜',s:'todo'};
 }
