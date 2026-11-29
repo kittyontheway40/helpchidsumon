@@ -7125,10 +7125,16 @@ WK.step=n=>{ let i=(WK.sel==null?0:WK.sel)+n; if(i>6){ WK.shift(1); WK.sel=0; re
 // ---------- หน้าแรก: การ์ดแผนวันนี้ (เปลี่ยนตามวัน) ----------
 WK.tdate=null;
 function swipe(el,onL,onR){
-  if(!el||el.__sw) return; el.__sw=1; let x0=null,y0=null,t0=0;
-  el.addEventListener('touchstart',e=>{ if(e.touches.length!==1||(e.target.closest&&e.target.closest('.wk-tw'))){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); },{passive:true});
-  el.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
-    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-t0<800){ if(dx<0) onL(); else onR(); } },{passive:true});
+  if(!el||el.__sw) return; el.__sw=1; let x0=null,y0=null,x1=0,y1=0,t0=0;
+  const fin=()=>{ if(x0==null) return; const dx=x1-x0, dy=y1-y0; x0=null;
+    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.2 && Date.now()-t0<1500){ if(dx<0) onL(); else onR(); } };
+  el.addEventListener('touchstart',e=>{ if(e.touches.length!==1||(e.target.closest&&e.target.closest('.wk-tw,input'))){ x0=null; return; } x0=x1=e.touches[0].clientX; y0=y1=e.touches[0].clientY; t0=Date.now(); },{passive:true});
+  el.addEventListener('touchmove',e=>{ if(x0==null) return; x1=e.touches[0].clientX; y1=e.touches[0].clientY; },{passive:true});
+  el.addEventListener('touchend',e=>{ if(x0==null) return; const c=e.changedTouches[0]; if(c){ x1=c.clientX; y1=c.clientY; } fin(); },{passive:true});
+  el.addEventListener('touchcancel',fin,{passive:true});
+  // เมาส์/ทัชแพด (ลากบนเดสก์ท็อป)
+  el.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('button,input,.wk-tw'))){ x0=x1=e.clientX; y0=y1=e.clientY; t0=Date.now(); } });
+  el.addEventListener('pointerup',e=>{ if(e.pointerType==='mouse'&&x0!=null){ x1=e.clientX; y1=e.clientY; fin(); } });
 }
 WK.tgo=n=>{ WK.tdate=n===0?null:TR.addDays(WK.tdate||today(),n); WK.today(); };
 WK.today=function(){
@@ -7147,7 +7153,7 @@ WK.today=function(){
     <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}${done.km>0?`<span class="wk-chip g">✅ วิ่งแล้ว ${f1(done.km)} กม.</span>`:''}</div>
     <div class="wk-tg"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน (g)</span></div><div><b>${m.shake}</b><span>เชค (g)</span></div></div>`+
     m.meals.map(x=>{ const on=log['m_'+x.id]; return `<label class="wk-meal wk-mini${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${d}','m_${x.id}',this.checked)"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em></div></label>`; }).join('')+
-    `<div class="wk-sub">💊 วิตามิน ${ns}/${SUPPS.length}${isT?' วันนี้':''} • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน</div>
+    `<div class="wk-sub">💊 วิตามิน ${ns}/${SUPPS.length}${isT?' วันนี้':''} • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน (v3)</div>
     <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn" onclick="WK.start=null;WK.sel=null;switchTab('week')">ดูเมนู & วิตามินทั้งวัน</button><button class="tr-btn green" onclick="TR.go('runlog',true)">บันทึกการวิ่ง</button></div>`;
 };
 WK.pick=i=>{ WK.sel=i; render(); };
