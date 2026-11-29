@@ -241,6 +241,7 @@
   .wk-today{background:linear-gradient(160deg,#F6F1FF 0%,#FFF3F8 100%);}
   .wk-tnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;} .wk-tnav .wk-arr{width:32px;height:32px;font-size:18px;flex:none;}
   .wk-today,#wkRoot{touch-action:pan-y;}
+  .wk-tg4{grid-template-columns:repeat(4,1fr);gap:6px;} .wk-tg4 b{font-size:18px;} .wk-mac{font-size:11.5px;color:var(--purple-dark);margin-top:1px;}
   .wk-hint{font-size:11.5px;color:var(--muted);background:#FAF8FF;border-radius:10px;padding:8px 10px;margin:6px 0;line-height:1.5;}
   .wk-tw{overflow-x:auto;} .wk-tb{width:100%;border-collapse:collapse;font-size:12.5px;}
   .wk-tb th{text-align:left;color:var(--muted);font-weight:500;padding:5px 4px;border-bottom:1px solid var(--border);}
@@ -946,7 +947,7 @@
       </div>
     </div>
 
-    <div class="section">
+    <div class="section" style="display:none">
       <div class="section-title"><h2><span class="dot dot-water"></span>น้ำดื่ม</h2></div>
       <div class="card">
         <div class="water-display">
@@ -4174,12 +4175,6 @@ function showDailyAnalysis(){
     issues.push({sev:'low', text:`มีแผนออกกำลังกายที่ยังไม่ได้ติ๊กว่าทำแล้ว ${undonePlan.length} รายการ (${undonePlan.map(p=>escapeHtml(p.text)).join(', ')})`});
   }
 
-  if(waterTotal < targets.waterTarget*0.5){
-    issues.push({sev:'medium', text:`ดื่มน้ำไปแค่ ${waterTotal}ml จากเป้า ${targets.waterTarget}ml ลองดื่มเพิ่มอีกหน่อยนะคะ`});
-  } else if(waterTotal >= targets.waterTarget){
-    issues.push({sev:'good', text:`ดื่มน้ำครบเป้าแล้ว (${waterTotal}ml) เยี่ยมมากค่ะ`});
-  }
-
   if(dayData.sleep != null){
     if(dayData.sleep < 6){
       issues.push({sev:'medium', text:`คืนก่อนนอนแค่ ${dayData.sleep} ชม. คืนนี้ลองพักผ่อนให้มากขึ้นนะคะ`});
@@ -7045,28 +7040,41 @@ const today=()=>TR.iso(new Date());
 
 function planWeek(start){ const p=TR.S&&TR.S.plan; return p&&p.weeks?p.weeks.find(w=>w.start===start)||null:null; }
 function bpOf(d){ return !!(d&&(d.bp||/body\s*pump/i.test(d.title||''))); }
+function amOf(wkStart,i){ return !!((WK.cfg[wkStart+'|am']||[])[i]); }
 function dayModel(w,i){
   const d=w.days[i], bp=bpOf(d), km=(d.t==='rest'||d.t==='strength')?0:(d.km||0), long=d.t==='long';
+  const am=amOf(w.start,i);
   const M=(window.targets&&targets.bmr?targets.bmr:1137)*1.375;
   const burn=Math.round(km*KCAL_KM+(bp?KCAL_BP:0));
   const eat=clamp(r50(M+burn-DEFICIT),FLOOR,CEIL);
   const cfg=(WK.cfg[w.start]||[])[i];
   const shake=SHAKE_OPT.includes(cfg)?cfg:((bp||long)?75:60);
   const shakeK=Math.round(shake*SHAKE_KCAL_PER_G);
-  const pro=(bp||long)?115:110;
+  const pro=(bp||long)?115:110, fat=48;
+  const carb=Math.round((eat-pro*4-fat*9)/4);
   const F=eat-shakeK, FP=Math.max(25,pro-shake);
-  let S=Math.max(120,r10(F*0.13)), L=r10(F*0.42), D=F-L-S;
-  const palms=p=>clamp(Math.round(p/26*2)/2,1,2);
-  const pl=palms(FP*0.5), pd=palms(FP*0.5);
-  const rice=(k,p)=>clamp(r10((k-p*150-150)/1.3),60,230);
-  const snackTxt=S<150?'กล้วย 1 ผล':(S<200?'กล้วย 1 ผล + นมถั่วเหลืองไม่หวาน 1 กล่อง':'ขนมปังโฮลวีท 2 แผ่น + กล้วย 1 ผล');
-  const meals=[
-    {id:'lunch',t:'กลางวัน',ic:'🍛',k:L,txt:`ข้าวสวย ~${rice(L,pl)} g + เนื้อสัตว์/ไข่ ${pl} ฝ่ามือ (อกไก่ ปลา กุ้ง หรือไข่ 2 ฟอง ≈ 1 ฝ่ามือ) + ผักครึ่งจาน`},
-    {id:'snack',t:'ก่อนซ้อม (~17:30)',ic:'🍌',k:S,txt:snackTxt+' — ให้พลังงานก่อนวิ่ง/ Body Pump'},
-    {id:'shake',t:bp?'หลัง Body Pump':'หลังวิ่ง',ic:'🥤',k:shakeK,txt:`โปรตีนเชค ${shake} g ผสมน้ำ + ครีเอทีน`},
-    {id:'dinner',t:'เย็น/ค่ำ',ic:'🍲',k:D,txt:`ข้าวสวย ~${rice(D,pd)} g + เนื้อสัตว์/ไข่ ${pd} ฝ่ามือ + ผักครึ่งจาน (ต้ม นึ่ง ย่าง ผัดน้ำมันน้อย)`}
-  ];
-  return {i,date:d.date,d,bp,km,long,burn,eat,M,shake,shakeK,pro,F,FP,meals,def:Math.round(M+burn-eat)};
+  // แบ่งมื้อ: ก่อนซ้อมได้คาร์บมากขึ้น (กล้วย/ขนมปัง) กลางวัน/เย็นเป็นมื้อหลัก
+  const S=Math.max(150,r10(F*0.17)), L=r10(F*0.40), D=F-L-S;
+  const fatL=18, fatD=20, fatS=3;
+  const mk=(id,t,ic,k,p,f)=>({id,t,ic,k,p:Math.round(p),f,c:Math.max(0,Math.round((k-p*4-f*9)/4))});
+  const lunch=mk('lunch','กลางวัน','🍛',L,FP*0.5,fatL), dinner=mk('dinner','เย็น/ค่ำ','🍲',D,FP*0.5,fatD), snack=mk('snack',am?'ก่อนวิ่งเช้า (30–60 นาทีก่อน)':'ก่อนซ้อม (~17:30)','🍌',S,4,fatS);
+  const shk={id:'shake',t:am?'หลังวิ่งเช้า':(bp?'หลัง Body Pump':'หลังวิ่ง'),ic:'🥤',k:shakeK,p:shake,f:3,c:0};
+  const palms=p=>clamp(Math.round(p/26*2)/2,0.5,2);
+  const rice=c=>clamp(r10(Math.max(0,c-8)/0.28),60,260);
+  const meal=(x,pw)=>{ x.txt=`ข้าวสวย ~${rice(x.c)} g + เนื้อสัตว์/ไข่ ~${palms(x.p)} ฝ่ามือ (อกไก่ ปลา กุ้ง หรือไข่ 2 ฟอง ≈ 1 ฝ่ามือ) + ผักครึ่งจาน${pw}`; };
+  meal(lunch,''); meal(dinner,' (ต้ม นึ่ง ย่าง ผัดน้ำมันน้อย)');
+  snack.txt=snack.c<30?'กล้วย 1 ผล (~25 g คาร์บ)':(snack.c<45?'กล้วย 1 ผล + ขนมปัง 1 แผ่น (~40 g คาร์บ)':'กล้วย 1 ผล + ขนมปังโฮลวีท 2 แผ่น (~55 g คาร์บ)');
+  shk.txt=`โปรตีนเชค ${shake} g ผสมน้ำ + ครีเอทีน`;
+  const meals=am?[snack,shk,lunch,dinner]:[lunch,snack,shk,dinner];
+  // คำแนะนำก่อนวิ่งเช้า
+  let pre=null;
+  if(am&&km>0){
+    if(long||km>=8) pre='วิ่งไกล ≥75 นาที: กินคาร์บ ~40–60 g ก่อนวิ่ง 60–90 นาที (เช่น ข้าวต้ม/ขนมปัง 2 แผ่น + กล้วย) ดื่มน้ำ 300–500 ml • พกน้ำ/เกลือแร่ไประหว่างทาง • หลังวิ่ง: เชคภายใน ~1 ชม. แล้วมื้อหลักที่มีคาร์บ';
+    else pre='วิ่งเช้า ≈ 45–60 นาที: ถ้ามีเวลา ≥45 นาทีก่อนวิ่ง กินคาร์บเบาๆ ~25 g (กล้วย 1 ผล หรือขนมปัง 1 แผ่น) + น้ำ 300–500 ml • ถ้าวิ่งเบา <45 นาทีและรู้สึกไหวตอนท้องว่างก็ได้ แต่ถ้าเวียนหัว เบลอ หรือใจสั่นให้กินก่อนเสมอ • หลังวิ่ง: เชคภายใน ~1 ชม.';
+    if(bp) pre+=' • เย็นมี Body Pump: มื้อกลางวันให้มีคาร์บ+โปรตีนตามเป้า และมีขนมปัง/กล้วยก่อนคลาส';
+  }
+  const carbTag=carb>=190?'คาร์บสูง':(carb>=160?'คาร์บปานกลาง–สูง':'คาร์บปานกลาง');
+  return {i,date:d.date,d,bp,km,long,am,burn,eat,M,shake,shakeK,pro,fat,carb,carbTag,F,FP,meals,pre,def:Math.round(M+burn-eat)};
 }
 function runKm(date){ const D=(TR.S&&TR.S.days)||{}; let k=0, bp=false; ((D[date]&&D[date].exercises)||[]).forEach(e=>{ if(e&&e.run&&e.run.km>0) k+=e.run.km; if(/body\s*pump/i.test(e&&e.name||'')) bp=true; }); return {km:k,bp}; }
 const f1=x=>String(Math.round(x*10)/10);
@@ -7100,16 +7108,19 @@ function render(){
     <div class="wk-ex"><span class="wk-ic">🏃</span><div><b>วิ่ง ${esc(lbl)} กม.</b> ${m.long?'(Long Run)':''}<div class="wk-sub">${esc(m.d.desc.split(' • ').filter(s=>!/^Body Pump/.test(s)).join(' • '))}</div></div></div>
     ${m.bp?`<div class="wk-ex"><span class="wk-ic">💪</span><div><b>Body Pump 18:30 (ยกหนัก)</b><div class="wk-sub">เว้นจากการวิ่งอย่างน้อย 2–3 ชม. • ท่าขาหนักเกินให้ลดน้ำหนักบาร์ ไม่ต้องข้ามคลาส</div></div></div>`:''}
     ${done.km>0?`<div class="wk-ok">✅ บันทึกวิ่งแล้ว ${f1(done.km)} กม.${m.km?` (${Math.round(done.km/m.km*100)}% ของขั้นต่ำ)`:''}</div>`:''}
-    <div class="wk-sec">🍽️ เป้าอาหารวันนี้</div>
-    <div class="wk-tg"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน (g)</span></div><div><b>${m.shake}</b><span>เชค (g)</span></div></div>
-    <div class="wk-sub">ใช้พลังงานเพิ่มจากซ้อม ≈ ${m.burn} kcal • ขาดดุลวันนี้ ≈ ${m.def} kcal • โปรตีนจากอาหาร ≥ ~${m.FP} g (รวมกับเชคได้ ≥105)</div>
+    <div class="wk-sec">⏰ วิ่งช่วงไหน</div>
+    <div class="wk-opt"><button class="wk-o${m.am?'':' on'}" onclick="WK.setAm(${m.i},false)">🌙 ค่ำ</button><button class="wk-o${m.am?' on':''}" onclick="WK.setAm(${m.i},true)">🌅 เช้า</button></div>
+    ${m.pre?`<div class="wk-hint" style="background:#FFF6E9">🌅 ${esc(m.pre)}</div>`:''}
+    <div class="wk-sec">🍽️ เป้าอาหารวันนี้ <span class="wk-chip pk" style="font-weight:500">${m.carbTag}</span></div>
+    <div class="wk-tg wk-tg4"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน g</span></div><div><b>${m.carb}</b><span>คาร์บ g</span></div><div><b>${m.fat}</b><span>ไขมัน g</span></div></div>
+    <div class="wk-sub">ใช้พลังงานเพิ่มจากซ้อม ≈ ${m.burn} kcal • ขาดดุลวันนี้ ≈ ${m.def} kcal • วันที่ซ้อมหนักคาร์บสูงขึ้น วันเบาคาร์บลดลง โปรตีนคงที่</div>
     <div class="wk-sec" style="margin-top:12px">🥤 โปรตีนเชควันนี้</div>
     <div class="wk-opt">${SHAKE_OPT.map(g=>`<button class="wk-o${g===m.shake?' on':''}" onclick="WK.setShake(${m.i},${g})">${g} g</button>`).join('')}<span class="wk-sub" style="margin:0 0 0 6px">≈ ${m.shakeK} kcal</span></div>
     <div class="wk-sec">🕐 ตารางมื้ออาหาร</div>`+
-    m.meals.map(x=>{ const on=(WK.log[m.date]||{})['m_'+x.id]; return `<label class="wk-meal${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${m.date}','m_${x.id}',this.checked)"><span class="wk-ic">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em><div class="wk-sub">${esc(x.txt)}</div></div></label>`; }).join('')+
+    m.meals.map(x=>`<div class="wk-meal"><span class="wk-ic">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em><div class="wk-mac">P ${x.p} • C ${x.c} • F ${x.f} g</div><div class="wk-sub">${esc(x.txt)}</div></div></div>`).join('')+
     `<div class="wk-hint">ตัวเลขเป็นการประมาณ ใช้เครื่องชั่งตวงข้าวและโปรตีนช่วงแรก เลี่ยงแกงกะทิ/ของทอด/น้ำหวาน ถ้าหิวมากหลังซ้อมเพิ่มผัก ไข่ต้ม หรือผลไม้ได้</div>
     <div class="wk-sec">💊 วิตามิน & อาหารเสริม</div>`+
-    SUPPS.map(s=>{ const on=(WK.log[m.date]||{})[s.id]; return `<label class="wk-meal${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${m.date}','${s.id}',this.checked)"><span class="wk-ic">${s.ic}</span><div><b>${s.n}</b><div class="wk-sub">${s.when}</div></div></label>`; }).join('')+
+    SUPPS.map(sp=>`<div class="wk-meal"><span class="wk-ic">${sp.ic}</span><div><b>${sp.n}</b><div class="wk-sub">${sp.when}</div></div></div>`).join('')+
     `<div class="wk-hint">ไม่ได้ระบุขนาด ให้กินตามฉลาก ถ้ามีโรคประจำตัวหรือกินยาประจำ ให้ปรึกษาแพทย์/เภสัชกรก่อน</div></div>`;
   // ---- table
   h+=`<div class="wk-card"><div class="wk-sec" style="margin-top:0">📋 ตารางทั้งสัปดาห์</div><div class="wk-tw"><table class="wk-tb"><tr><th>วัน</th><th>ซ้อม</th><th>กิน kcal</th><th>เชค</th></tr>`+
@@ -7146,19 +7157,20 @@ WK.today=function(){
   const back=isT?'':`<button class="wk-chip p" style="border:none;cursor:pointer;margin:0 0 8px" onclick="WK.tgo(0)">↩ กลับมาวันนี้</button>`;
   el.className='wk-card wk-today'; el.id='todayTrainCard';
   if(!w||i<0||i>6){ el.innerHTML=nav+back+'<div class="wk-sub">ยังไม่มีแผนของวันนี้ — ส่งตารางซ้อมมาให้ฉันใส่ได้เลยค่ะ</div><div class="wk-sub">ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน</div>'; return; }
-  const m=dayModel(w,i), done=runKm(d), log=WK.log[d]||{};
-  const ns=SUPPS.filter(x=>log[x.id]).length;
+  const m=dayModel(w,i), done=runKm(d);
   const lbl=m.km?((m.d.lbl||('≥ '+f1(m.km)))+' กม.'):'พัก';
   el.innerHTML=nav+back+`<div class="wk-dt" style="font-size:17px">${esc(m.d.title)}</div>
-    <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}${done.km>0?`<span class="wk-chip g">✅ วิ่งแล้ว ${f1(done.km)} กม.</span>`:''}</div>
-    <div class="wk-tg"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน (g)</span></div><div><b>${m.shake}</b><span>เชค (g)</span></div></div>`+
-    m.meals.map(x=>{ const on=log['m_'+x.id]; return `<label class="wk-meal wk-mini${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${d}','m_${x.id}',this.checked)"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em></div></label>`; }).join('')+
-    `<div class="wk-sub">💊 วิตามิน ${ns}/${SUPPS.length}${isT?' วันนี้':''} • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน (v3)</div>
-    <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn" onclick="WK.start=null;WK.sel=null;switchTab('week')">ดูเมนู & วิตามินทั้งวัน</button><button class="tr-btn green" onclick="TR.go('runlog',true)">บันทึกการวิ่ง</button></div>`;
+    <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''} ${m.am?'🌅 เช้า':'🌙 ค่ำ'}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}${done.km>0?`<span class="wk-chip g">✅ วิ่งแล้ว ${f1(done.km)} กม.</span>`:''}<span class="wk-chip">${m.carbTag}</span></div>
+    ${m.pre?`<div class="wk-hint" style="background:#FFF6E9">🌅 ${esc(m.pre)}</div>`:''}
+    <div class="wk-tg wk-tg4"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน g</span></div><div><b>${m.carb}</b><span>คาร์บ g</span></div><div><b>${m.fat}</b><span>ไขมัน g</span></div></div>`+
+    m.meals.map(x=>`<div class="wk-meal wk-mini"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal • P ${x.p} C ${x.c}</em></div></div>`).join('')+
+    `<div class="wk-sub">เชค ${m.shake} g + ครีเอทีน • 💊 บี/ดี/Q10 พร้อมมื้อกลางวัน • ซี พร้อมมื้อเย็น • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน (v4)</div>
+    <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn" onclick="WK.start=null;WK.sel=null;switchTab('week')">ดูเมนู & ปรับวิ่งเช้า/ค่ำ</button><button class="tr-btn green" onclick="TR.go('runlog',true)">บันทึกการวิ่ง</button></div>`;
 };
 WK.pick=i=>{ WK.sel=i; render(); };
 WK.shift=n=>{ WK.start=TR.addDays(WK.start||TR.monday(today()),7*n); WK.sel=null; render(); };
 WK.setShake=async(i,g)=>{ const a=(WK.cfg[WK.start]||[null,null,null,null,null,null,null]).slice(); a[i]=g; WK.cfg[WK.start]=a; render(); await sset('settings:weekCfg',WK.cfg); };
+WK.setAm=async(i,v)=>{ const k=WK.start+'|am'; const a=(WK.cfg[k]||[false,false,false,false,false,false,false]).slice(); a[i]=!!v; WK.cfg[k]=a; render(); WK.today(); await sset('settings:weekCfg',WK.cfg); };
 WK.tick=async(date,id,on)=>{ const o=Object.assign({},WK.log[date]||{}); if(on) o[id]=true; else delete o[id]; WK.log[date]=o;
   const keep={}; const cut=TR.addDays(today(),-60); Object.keys(WK.log).forEach(d=>{ if(d>=cut) keep[d]=WK.log[d]; }); WK.log=keep;
   const y=window.scrollY; render(); WK.today(); window.scrollTo(0,y); await sset('settings:suppLog',WK.log); };
