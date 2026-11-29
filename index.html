@@ -202,6 +202,46 @@
 
 
   .tab-btn.sub{display:none;}
+  /* ===== WK: แผนสัปดาห์ ===== */
+  #view-week{padding-bottom:90px;}
+  .wk-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:14px;margin:0 0 12px;box-shadow:0 4px 16px rgba(139,111,209,.07);}
+  .wk-hero{background:linear-gradient(160deg,#F6F1FF 0%,#FFF3F8 100%);}
+  .wk-kick{font-size:11.5px;font-weight:600;color:var(--purple-dark);letter-spacing:.3px;margin-bottom:6px;}
+  .wk-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;}
+  .wk-navt{font-size:15px;color:var(--purple-dark);text-align:center;}
+  .wk-arr{border:none;background:var(--purple-soft);color:var(--purple-dark);width:36px;height:36px;border-radius:12px;font-size:20px;cursor:pointer;}
+  .wk-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px;}
+  .wk-chip{font-size:11.5px;padding:4px 10px;border-radius:99px;background:#fff;border:1px solid var(--border);color:var(--text);}
+  .wk-chip.p{background:var(--purple-soft);color:var(--purple-dark);border-color:transparent;font-weight:600;}
+  .wk-chip.pk{background:var(--pink-soft);color:#B4467A;border-color:transparent;}
+  .wk-chip.g{background:var(--green-soft);color:#2E7D55;border-color:transparent;}
+  .wk-bar{height:8px;border-radius:6px;background:#fff;overflow:hidden;margin:6px 0;}
+  .wk-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--purple));border-radius:6px;}
+  .wk-sub{font-size:12px;color:var(--muted);line-height:1.5;margin:4px 0;}
+  .wk-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 12px;}
+  .wk-day{border:1px solid var(--border);background:#fff;border-radius:14px;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;cursor:pointer;color:var(--text);}
+  .wk-day span{font-size:11px;color:var(--muted);} .wk-day b{font-size:15px;} .wk-day i{font-style:normal;font-size:13px;}
+  .wk-day.today{border-color:var(--pink);} .wk-day.sel{background:var(--purple);border-color:var(--purple);} .wk-day.sel span,.wk-day.sel b{color:#fff;}
+  .wk-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .wk-dt{font-size:18px;font-weight:700;color:var(--purple-dark);}
+  .wk-sec{font-size:13px;font-weight:700;color:var(--purple-dark);margin:14px 0 6px;}
+  .wk-ex{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;}
+  .wk-ic{font-size:20px;line-height:1.2;flex:none;}
+  .wk-ok{background:var(--green-soft);color:#2E7D55;border-radius:10px;padding:7px 10px;font-size:12.5px;margin:4px 0;}
+  .wk-tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0;}
+  .wk-tg div{background:linear-gradient(160deg,var(--purple-soft),var(--pink-soft));border-radius:14px;padding:10px 4px;text-align:center;}
+  .wk-tg b{display:block;font-size:22px;color:var(--purple-dark);font-family:'Poppins','Inter',sans-serif;} .wk-tg span{font-size:11px;color:var(--muted);}
+  .wk-opt{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+  .wk-o{border:1px solid var(--border);background:#fff;border-radius:99px;padding:7px 16px;font-size:13px;font-family:inherit;cursor:pointer;color:var(--text);}
+  .wk-o.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;}
+  .wk-meal{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;margin:0 0 6px;border:1px solid var(--border);border-radius:14px;font-size:13.5px;cursor:pointer;}
+  .wk-meal.on{background:var(--green-soft);border-color:transparent;}
+  .wk-meal input{margin-top:5px;accent-color:var(--green);flex:none;} .wk-meal em{font-style:normal;font-size:12px;color:var(--purple-dark);}
+  .wk-hint{font-size:11.5px;color:var(--muted);background:#FAF8FF;border-radius:10px;padding:8px 10px;margin:6px 0;line-height:1.5;}
+  .wk-tw{overflow-x:auto;} .wk-tb{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .wk-tb th{text-align:left;color:var(--muted);font-weight:500;padding:5px 4px;border-bottom:1px solid var(--border);}
+  .wk-tb td{padding:8px 4px;border-bottom:1px solid #F4F0FA;} .wk-tb tr{cursor:pointer;} .wk-tb tr.sel td{background:var(--purple-soft);}
+  .wk-det summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--purple-dark);}
   #view-targets input,#view-targets select{min-width:0;max-width:100%;box-sizing:border-box;}
   .legacy-sec{display:none;}
   body.show-legacy .legacy-sec{display:block;}
@@ -660,6 +700,8 @@
   </div>
 
   <!-- WEIGHT VIEW -->
+  <div class="view" id="view-week"><div id="wkRoot"></div></div>
+
   <div class="view" id="view-weight">
     <div class="tr-card tr-hero" id="wtGoal"></div>
     <div class="tr-card" id="wtBody"></div>
@@ -1317,6 +1359,7 @@
 
 <div class="tabbar">
   <button class="tab-btn active" id="tabbtn-today" onclick="switchTab('today')">วันนี้</button>
+  <button class="tab-btn" id="tabbtn-week" onclick="switchTab('week')">สัปดาห์</button>
   <button class="tab-btn" id="tabbtn-weight" onclick="switchTab('weight')">น้ำหนัก</button>
   <button class="tab-btn" id="tabbtn-train" onclick="switchTab('train')">วิ่ง</button>
   <button class="tab-btn" id="tabbtn-more" onclick="switchTab('more')">เพิ่มเติม</button>
@@ -3341,6 +3384,7 @@ function switchTab(name){
   if(results){ results.style.display='none'; results.innerHTML=''; }
   const modal = document.getElementById('sourceModal');
   if(modal){ modal.style.display='none'; }
+  if(name==='week' && window.WK) WK.render();
   if(name==='targets') renderHistory();
   if(name==='calendar'){ loadPeriodData(); renderCalendar(); loadWorkoutPlan(); }
   if(name==='finance'){ loadFinanceDay(currentDate); renderFinanceMonthSummary(); }
@@ -5575,24 +5619,24 @@ const BP_NOTE='Body Pump 18:30 (ยกหนัก) เว้นระยะจ�
 const RUN_STRUCT='โครงสร้าง: วอร์มอัพ 1 กม. → วิ่งหลัก 3–4 กม. → เสริมระยะ 0.5–1 กม. → คูลดาวน์ 0.5 กม.';
 const PACE_NOTE='เพซหลัก ≈ 8:00–9:15/กม. (6.5–7.5 กม./ชม.) วิ่งช่วงค่ำหลังเลิกงาน • ถ้าเหนื่อยหรือ HR สูงให้ช้าลงได้ ไม่ต้องฝืนเพซ';
 const WEEK_OVERRIDES=[{
-  start:'2026-11-30', phase:'Build',
+  start:'2026-11-30', phase:'Build', label:'Week 2', kmLabel:'≥ 41–49', timeLabel:'6.5–7.5 ชม.',
   note:'แผนสัปดาห์ 2 (กำหนดเอง): วิ่งทุกวัน ≥5 กม. + Body Pump จ/พ/ศ — ระยะรวม ≥41–49 กม. เวลาวิ่งรวม 6.5–7.5 ชม. เป้า: วิ่งต่อเนื่อง 3–4 กม. (เพิ่มจาก 2.09) • ปริมาณนี้เกือบ 2 เท่าของสัปดาห์ก่อน (19 กม.) และไม่มีวันพัก: ถ้าเจ็บแปลบ (เข่า/หน้าแข้ง/ส้นเท้า) เพลียมาก หรือ HR ~180+ ซ้ำๆ ให้เปลี่ยนเป็นเดินเบาหรือพัก แล้วปรึกษาแพทย์ • นอน 7–9 ชม. และกินโปรตีนให้พอ',
   days:[
-    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
-    {t:'easy',title:'วิ่งโฟกัสความอึด',km:6,desc:'วิ่ง ≥6 กม. โฟกัสความอึด วิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
-    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
-    {t:'easy',title:'วิ่งเพิ่มระยะต่อเนื่อง',km:6,desc:'วิ่ง ≥6–7 กม. เพิ่มระยะวิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
-    {t:'easy',title:'วิ่ง + Body Pump',km:5,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
-    {t:'easy',title:'วิ่งสบาย รักษาจังหวะ',km:6,desc:'วิ่ง ≥6 กม. วิ่งสบายๆ รักษาจังหวะ แล้วคูลดาวน์ยืดเหยียด • '+PACE_NOTE},
-    {t:'long',title:'Long Run',km:8,desc:'วิ่งยาว ≥8–10 กม. สร้างความทนทาน • เริ่มช้าๆ พกน้ำ • '+PACE_NOTE}
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,lbl:'≥5',bp:true,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งโฟกัสความอึด',km:6,lbl:'≥6',desc:'วิ่ง ≥6 กม. โฟกัสความอึด วิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,lbl:'≥5',bp:true,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งเพิ่มระยะต่อเนื่อง',km:6,lbl:'≥6–7',desc:'วิ่ง ≥6–7 กม. เพิ่มระยะวิ่งต่อเนื่อง 3–4 กม. • '+PACE_NOTE},
+    {t:'easy',title:'วิ่ง + Body Pump',km:5,lbl:'≥5',bp:true,desc:'วิ่ง ≥5 กม. • '+RUN_STRUCT+' • '+BP_NOTE+' • '+PACE_NOTE},
+    {t:'easy',title:'วิ่งสบาย รักษาจังหวะ',km:6,lbl:'≥6',desc:'วิ่ง ≥6 กม. วิ่งสบายๆ รักษาจังหวะ แล้วคูลดาวน์ยืดเหยียด • '+PACE_NOTE},
+    {t:'long',title:'Long Run',km:8,lbl:'≥8–10',desc:'วิ่งยาว ≥8–10 กม. สร้างความทนทาน • เริ่มช้าๆ พกน้ำ • '+PACE_NOTE}
   ]
 }];
 function applyWeekOverrides(){
   const p=S.plan; if(!p||!p.weeks) return false; let ch=false;
   WEEK_OVERRIDES.forEach(o=>{
-    const w=p.weeks.find(x=>x.start===o.start); if(!w||w.custom===o.start) return;
-    o.days.forEach((d,i)=>{ const t=w.days[i]; if(t) Object.assign(t,{t:d.t,title:d.title,km:d.km,desc:d.desc}); });
-    w.phase=o.phase; w.note=o.note; w.custom=o.start;
+    const w=p.weeks.find(x=>x.start===o.start); if(!w||w.custom===o.start+':2') return;
+    o.days.forEach((d,i)=>{ const t=w.days[i]; if(t) Object.assign(t,{t:d.t,title:d.title,km:d.km,desc:d.desc,lbl:d.lbl,bp:!!d.bp}); });
+    w.phase=o.phase; w.note=o.note; w.label=o.label; w.kmLabel=o.kmLabel; w.timeLabel=o.timeLabel; w.custom=o.start+':2';
     w.km=r05(w.days.reduce((a,x)=>a+(x.t==='race'?0:(x.km||0)),0)); w.vol=w.km; ch=true;
   });
   return ch;
@@ -6972,6 +7016,114 @@ NW.init=async function(){
   renderAll(); setTimeout(renderAll,1500); setTimeout(renderAll,4000);
 };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>NW.init(),300)); else setTimeout(()=>NW.init(),300);
+})();
+</script>
+<script>
+/* ===== WK: แผนสัปดาห์ — ตารางออกกำลังกาย + อาหารรายวัน + วิตามิน ===== */
+(function(){
+const TR=window.TR, $=id=>document.getElementById(id);
+const DN=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'], DS=['จ','อ','พ','พฤ','ศ','ส','อา'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r10=x=>Math.round(x/10)*10, r50=x=>Math.round(x/50)*50, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const SHAKE_OPT=[60,75,90], SHAKE_KCAL_PER_G=4.4, DEFICIT=400, KCAL_KM=50, KCAL_BP=300, FLOOR=1300, CEIL=2000;
+// วิตามิน/อาหารเสริม (ไม่ระบุขนาด — ตามฉลากที่ใช้)
+const SUPPS=[
+  {id:'vb',  ic:'🅱️', n:'วิตามินบี',  when:'เช้า / มื้อกลางวัน', slot:'lunch'},
+  {id:'vd',  ic:'☀️', n:'วิตามินดี',  when:'พร้อมมื้อที่มีไขมัน (กลางวัน)', slot:'lunch'},
+  {id:'q10', ic:'❤️', n:'Q10',        when:'พร้อมมื้อที่มีไขมัน (กลางวันหรือเย็น)', slot:'lunch'},
+  {id:'vc',  ic:'🍊', n:'วิตามินซี',  when:'พร้อมอาหารมื้อใดก็ได้', slot:'dinner'},
+  {id:'cre', ic:'💪', n:'ครีเอทีน 3–5 ก.', when:'ผสมในโปรตีนเชคหลังซ้อม (กินทุกวัน)', slot:'shake'}
+];
+const WK=window.WK={start:null,sel:null,cfg:{},log:{},ready:false};
+async function sget(k){ try{ const r=await window.storage.get(k,false); return r&&r.value?JSON.parse(r.value):null; }catch(e){ return null; } }
+async function sset(k,o){ try{ await window.storage.set(k,JSON.stringify(o),false); }catch(e){ try{showToast('บันทึกไม่สำเร็จ');}catch(_){} } }
+const today=()=>TR.iso(new Date());
+
+function planWeek(start){ const p=TR.S&&TR.S.plan; return p&&p.weeks?p.weeks.find(w=>w.start===start)||null:null; }
+function bpOf(d){ return !!(d&&(d.bp||/body\s*pump/i.test(d.title||''))); }
+function dayModel(w,i){
+  const d=w.days[i], bp=bpOf(d), km=(d.t==='rest'||d.t==='strength')?0:(d.km||0), long=d.t==='long';
+  const M=(window.targets&&targets.bmr?targets.bmr:1137)*1.375;
+  const burn=Math.round(km*KCAL_KM+(bp?KCAL_BP:0));
+  const eat=clamp(r50(M+burn-DEFICIT),FLOOR,CEIL);
+  const cfg=(WK.cfg[w.start]||[])[i];
+  const shake=SHAKE_OPT.includes(cfg)?cfg:((bp||long)?75:60);
+  const shakeK=Math.round(shake*SHAKE_KCAL_PER_G);
+  const pro=(bp||long)?115:110;
+  const F=eat-shakeK, FP=Math.max(25,pro-shake);
+  let S=Math.max(120,r10(F*0.13)), L=r10(F*0.42), D=F-L-S;
+  const palms=p=>clamp(Math.round(p/26*2)/2,1,2);
+  const pl=palms(FP*0.5), pd=palms(FP*0.5);
+  const rice=(k,p)=>clamp(r10((k-p*150-150)/1.3),60,230);
+  const snackTxt=S<150?'กล้วย 1 ผล':(S<200?'กล้วย 1 ผล + นมถั่วเหลืองไม่หวาน 1 กล่อง':'ขนมปังโฮลวีท 2 แผ่น + กล้วย 1 ผล');
+  const meals=[
+    {id:'lunch',t:'กลางวัน',ic:'🍛',k:L,txt:`ข้าวสวย ~${rice(L,pl)} g + เนื้อสัตว์/ไข่ ${pl} ฝ่ามือ (อกไก่ ปลา กุ้ง หรือไข่ 2 ฟอง ≈ 1 ฝ่ามือ) + ผักครึ่งจาน`},
+    {id:'snack',t:'ก่อนซ้อม (~17:30)',ic:'🍌',k:S,txt:snackTxt+' — ให้พลังงานก่อนวิ่ง/ Body Pump'},
+    {id:'shake',t:bp?'หลัง Body Pump':'หลังวิ่ง',ic:'🥤',k:shakeK,txt:`โปรตีนเชค ${shake} g ผสมน้ำ + ครีเอทีน`},
+    {id:'dinner',t:'เย็น/ค่ำ',ic:'🍲',k:D,txt:`ข้าวสวย ~${rice(D,pd)} g + เนื้อสัตว์/ไข่ ${pd} ฝ่ามือ + ผักครึ่งจาน (ต้ม นึ่ง ย่าง ผัดน้ำมันน้อย)`}
+  ];
+  return {i,date:d.date,d,bp,km,long,burn,eat,M,shake,shakeK,pro,F,FP,meals,def:Math.round(M+burn-eat)};
+}
+function runKm(date){ const D=(TR.S&&TR.S.days)||{}; let k=0, bp=false; ((D[date]&&D[date].exercises)||[]).forEach(e=>{ if(e&&e.run&&e.run.km>0) k+=e.run.km; if(/body\s*pump/i.test(e&&e.name||'')) bp=true; }); return {km:k,bp}; }
+const f1=x=>String(Math.round(x*10)/10);
+
+function render(){
+  const root=$('wkRoot'); if(!root) return;
+  if(!TR||!TR.S||!TR.S.plan){ root.innerHTML='<div class="wk-card"><div class="wk-sub">กำลังโหลดแผน…</div></div>'; setTimeout(()=>{ if($('view-week')&&$('view-week').classList.contains('active')) render(); },900); return; }
+  const t=today(); if(!WK.start) WK.start=TR.monday(t);
+  const w=planWeek(WK.start);
+  const nav=`<div class="wk-nav"><button class="wk-arr" onclick="WK.shift(-1)">‹</button><div class="wk-navt"><b>${w&&w.custom?esc(w.label||''):''}</b> ${TR.dateTh(WK.start)} – ${TR.dateTh(TR.addDays(WK.start,6))}</div><button class="wk-arr" onclick="WK.shift(1)">›</button></div>`;
+  if(!w){ root.innerHTML=nav+'<div class="wk-card"><div class="wk-sub">ยังไม่มีแผนของสัปดาห์นี้ — ส่งตารางซ้อมมาให้ฉันได้เลย แล้วจะใส่ให้ค่ะ</div></div>'; return; }
+  const ms=w.days.map((_,i)=>dayModel(w,i));
+  if(WK.sel==null||WK.sel<0||WK.sel>6||!ms[WK.sel]) WK.sel=(t>=WK.start&&TR.diffDays(WK.start,t)<7)?TR.diffDays(WK.start,t):0;
+  const m=ms[WK.sel];
+  // ---- weekly summary
+  const totKm=ms.reduce((a,x)=>a+x.km,0), nBp=ms.filter(x=>x.bp).length, avgEat=ms.reduce((a,x)=>a+x.eat,0)/7, wkDef=ms.reduce((a,x)=>a+x.def,0);
+  const doneKm=ms.reduce((a,x)=>a+runKm(x.date).km,0);
+  const pct=Math.min(100,Math.round(doneKm/(totKm||1)*100));
+  let h=nav;
+  h+=`<div class="wk-card wk-hero"><div class="wk-kick">${w.custom?esc(w.label||'แผนสัปดาห์'):'แผนสัปดาห์'}</div>
+    <div class="wk-chips"><span class="wk-chip p">🏃 ${w.kmLabel?esc(w.kmLabel):'≥ '+f1(totKm)} กม.</span>${w.timeLabel?`<span class="wk-chip">⏱ ${esc(w.timeLabel)}</span>`:''}<span class="wk-chip pk">💪 Body Pump ${nBp} ครั้ง</span><span class="wk-chip g">🍽 เฉลี่ย ~${Math.round(avgEat)} kcal/วัน</span></div>
+    <div class="wk-bar"><i style="width:${pct}%"></i></div><div class="wk-sub">วิ่งแล้ว <b>${f1(doneKm)}</b> / ${f1(totKm)} กม. (ขั้นต่ำตามแผน)</div>
+    <div class="wk-sub">ขาดดุลรวมทั้งสัปดาห์ ≈ <b>${Math.round(wkDef)}</b> kcal → ไขมันลด ≈ <b>${f1(wkDef/7700)}</b> กก./สัปดาห์ (เป้า 1.5–2 กก./เดือน ≈ 0.35–0.46)</div></div>`;
+  // ---- day strip
+  h+=`<div class="wk-strip">`+ms.map(x=>{ const done=runKm(x.date); const isT=x.date===t; const ok=x.km>0&&done.km>=x.km*0.7;
+    return `<button class="wk-day${x.i===WK.sel?' sel':''}${isT?' today':''}" onclick="WK.pick(${x.i})"><span>${DS[x.i]}</span><b>${x.date.slice(8)}</b><i>${ok?'✅':(x.bp?'💪':'🏃')}</i></button>`; }).join('')+`</div>`;
+  // ---- selected day
+  const done=runKm(m.date), isT=m.date===t, lbl=m.d.lbl||('≥ '+f1(m.km));
+  h+=`<div class="wk-card"><div class="wk-dh"><div><div class="wk-dt">${DN[m.i]} ${TR.dateTh(m.date)}</div><div class="wk-sub" style="margin:2px 0 0">${esc(m.d.title)}</div></div>${isT?'<span class="wk-chip p">วันนี้</span>':''}</div>
+    <div class="wk-sec">🏋️ ออกกำลังกาย</div>
+    <div class="wk-ex"><span class="wk-ic">🏃</span><div><b>วิ่ง ${esc(lbl)} กม.</b> ${m.long?'(Long Run)':''}<div class="wk-sub">${esc(m.d.desc.split(' • ').filter(s=>!/^Body Pump/.test(s)).join(' • '))}</div></div></div>
+    ${m.bp?`<div class="wk-ex"><span class="wk-ic">💪</span><div><b>Body Pump 18:30 (ยกหนัก)</b><div class="wk-sub">เว้นจากการวิ่งอย่างน้อย 2–3 ชม. • ท่าขาหนักเกินให้ลดน้ำหนักบาร์ ไม่ต้องข้ามคลาส</div></div></div>`:''}
+    ${done.km>0?`<div class="wk-ok">✅ บันทึกวิ่งแล้ว ${f1(done.km)} กม.${m.km?` (${Math.round(done.km/m.km*100)}% ของขั้นต่ำ)`:''}</div>`:''}
+    <div class="wk-sec">🍽️ เป้าอาหารวันนี้</div>
+    <div class="wk-tg"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน (g)</span></div><div><b>${m.shake}</b><span>เชค (g)</span></div></div>
+    <div class="wk-sub">ใช้พลังงานเพิ่มจากซ้อม ≈ ${m.burn} kcal • ขาดดุลวันนี้ ≈ ${m.def} kcal • โปรตีนจากอาหาร ≥ ~${m.FP} g (รวมกับเชคได้ ≥105)</div>
+    <div class="wk-sec" style="margin-top:12px">🥤 โปรตีนเชควันนี้</div>
+    <div class="wk-opt">${SHAKE_OPT.map(g=>`<button class="wk-o${g===m.shake?' on':''}" onclick="WK.setShake(${m.i},${g})">${g} g</button>`).join('')}<span class="wk-sub" style="margin:0 0 0 6px">≈ ${m.shakeK} kcal</span></div>
+    <div class="wk-sec">🕐 ตารางมื้ออาหาร</div>`+
+    m.meals.map(x=>{ const on=(WK.log[m.date]||{})['m_'+x.id]; return `<label class="wk-meal${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${m.date}','m_${x.id}',this.checked)"><span class="wk-ic">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em><div class="wk-sub">${esc(x.txt)}</div></div></label>`; }).join('')+
+    `<div class="wk-hint">ตัวเลขเป็นการประมาณ ใช้เครื่องชั่งตวงข้าวและโปรตีนช่วงแรก เลี่ยงแกงกะทิ/ของทอด/น้ำหวาน ถ้าหิวมากหลังซ้อมเพิ่มผัก ไข่ต้ม หรือผลไม้ได้</div>
+    <div class="wk-sec">💊 วิตามิน & อาหารเสริม</div>`+
+    SUPPS.map(s=>{ const on=(WK.log[m.date]||{})[s.id]; return `<label class="wk-meal${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${m.date}','${s.id}',this.checked)"><span class="wk-ic">${s.ic}</span><div><b>${s.n}</b><div class="wk-sub">${s.when}</div></div></label>`; }).join('')+
+    `<div class="wk-hint">ไม่ได้ระบุขนาด ให้กินตามฉลาก ถ้ามีโรคประจำตัวหรือกินยาประจำ ให้ปรึกษาแพทย์/เภสัชกรก่อน</div></div>`;
+  // ---- table
+  h+=`<div class="wk-card"><div class="wk-sec" style="margin-top:0">📋 ตารางทั้งสัปดาห์</div><div class="wk-tw"><table class="wk-tb"><tr><th>วัน</th><th>ซ้อม</th><th>กิน kcal</th><th>เชค</th></tr>`+
+    ms.map(x=>`<tr class="${x.i===WK.sel?'sel':''}" onclick="WK.pick(${x.i})"><td><b>${DS[x.i]}</b> ${x.date.slice(8)}</td><td>${x.km?(x.d.lbl?esc(x.d.lbl):'≥'+f1(x.km))+' กม.':'พัก'}${x.bp?' + BP':''}${x.long?' 👑':''}</td><td>${x.eat}</td><td>${x.shake} g</td></tr>`).join('')+
+    `</table></div></div>`;
+  // ---- note
+  if(w.note) h+=`<details class="wk-card wk-det"><summary>📝 บันทึกประจำสัปดาห์ & สัญญาณเตือน</summary><div class="wk-sub" style="margin-top:8px">${esc(w.note)}</div><div class="wk-sub">🟢 เมื่อยทั่วไป: ทำตามแผน • 🟡 เจ็บตื้อๆ/HR สูงกว่าปกติ: ลดระยะหรือเดินแทนวันนั้น • 🔴 เจ็บแปลบเฉพาะจุด เวียนหัว ใจสั่น ประจำเดือนเลื่อน: หยุดและปรึกษาแพทย์</div></details>`;
+  root.innerHTML=h;
+}
+WK.render=render;
+WK.pick=i=>{ WK.sel=i; render(); };
+WK.shift=n=>{ WK.start=TR.addDays(WK.start||TR.monday(today()),7*n); WK.sel=null; render(); };
+WK.setShake=async(i,g)=>{ const a=(WK.cfg[WK.start]||[null,null,null,null,null,null,null]).slice(); a[i]=g; WK.cfg[WK.start]=a; render(); await sset('settings:weekCfg',WK.cfg); };
+WK.tick=async(date,id,on)=>{ const o=Object.assign({},WK.log[date]||{}); if(on) o[id]=true; else delete o[id]; WK.log[date]=o;
+  const keep={}; const cut=TR.addDays(today(),-60); Object.keys(WK.log).forEach(d=>{ if(d>=cut) keep[d]=WK.log[d]; }); WK.log=keep;
+  const y=window.scrollY; render(); window.scrollTo(0,y); await sset('settings:suppLog',WK.log); };
+WK.init=async()=>{ WK.cfg=(await sget('settings:weekCfg'))||{}; WK.log=(await sget('settings:suppLog'))||{}; WK.ready=true; if($('view-week')&&$('view-week').classList.contains('active')) render(); };
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(WK.init,500)); else setTimeout(WK.init,500);
 })();
 </script>
 </body>
