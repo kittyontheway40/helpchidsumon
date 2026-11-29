@@ -239,6 +239,8 @@
   .wk-meal input{margin-top:5px;accent-color:var(--green);flex:none;} .wk-meal em{font-style:normal;font-size:12px;color:var(--purple-dark);}
   .wk-mini{padding:6px 8px;margin:0 0 5px;font-size:13px;align-items:center;} .wk-mini input{margin-top:0;}
   .wk-today{background:linear-gradient(160deg,#F6F1FF 0%,#FFF3F8 100%);}
+  .wk-tnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;} .wk-tnav .wk-arr{width:32px;height:32px;font-size:18px;flex:none;}
+  .wk-today,#wkRoot{touch-action:pan-y;}
   .wk-hint{font-size:11.5px;color:var(--muted);background:#FAF8FF;border-radius:10px;padding:8px 10px;margin:6px 0;line-height:1.5;}
   .wk-tw{overflow-x:auto;} .wk-tb{width:100%;border-collapse:collapse;font-size:12.5px;}
   .wk-tb th{text-align:left;color:var(--muted);font-weight:500;padding:5px 4px;border-bottom:1px solid var(--border);}
@@ -7115,25 +7117,37 @@ function render(){
     `</table></div></div>`;
   // ---- note
   if(w.note) h+=`<details class="wk-card wk-det"><summary>📝 บันทึกประจำสัปดาห์ & สัญญาณเตือน</summary><div class="wk-sub" style="margin-top:8px">${esc(w.note)}</div><div class="wk-sub">🟢 เมื่อยทั่วไป: ทำตามแผน • 🟡 เจ็บตื้อๆ/HR สูงกว่าปกติ: ลดระยะหรือเดินแทนวันนั้น • 🔴 เจ็บแปลบเฉพาะจุด เวียนหัว ใจสั่น ประจำเดือนเลื่อน: หยุดและปรึกษาแพทย์</div></details>`;
-  root.innerHTML=h;
+  root.innerHTML=h; swipe(root,()=>WK.step(1),()=>WK.step(-1));
 }
 WK.render=render;
+WK.step=n=>{ let i=(WK.sel==null?0:WK.sel)+n; if(i>6){ WK.shift(1); WK.sel=0; render(); return; } if(i<0){ WK.shift(-1); WK.sel=6; render(); return; } WK.pick(i); };
 
 // ---------- หน้าแรก: การ์ดแผนวันนี้ (เปลี่ยนตามวัน) ----------
+WK.tdate=null;
+function swipe(el,onL,onR){
+  if(!el||el.__sw) return; el.__sw=1; let x0=null,y0=null,t0=0;
+  el.addEventListener('touchstart',e=>{ if(e.touches.length!==1||(e.target.closest&&e.target.closest('.wk-tw'))){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); },{passive:true});
+  el.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-t0<800){ if(dx<0) onL(); else onR(); } },{passive:true});
+}
+WK.tgo=n=>{ WK.tdate=n===0?null:TR.addDays(WK.tdate||today(),n); WK.today(); };
 WK.today=function(){
   const el=$('todayCardWK')||$('todayTrainCard'); if(!el||!TR.S||!TR.S.plan) return;
-  const t=today(), w=planWeek(TR.monday(t)); if(!w) return;
-  const i=TR.diffDays(w.start,t); if(i<0||i>6) return;
-  const m=dayModel(w,i), done=runKm(t), log=WK.log[t]||{};
-  const ns=SUPPS.filter(x=>log[x.id]).length;
+  swipe(el,()=>WK.tgo(1),()=>WK.tgo(-1));
+  const t=today(), d=WK.tdate||t, isT=d===t, w=planWeek(TR.monday(d));
+  const i=w?TR.diffDays(w.start,d):-1;
+  const nav=`<div class="wk-tnav"><button class="wk-arr" onclick="WK.tgo(-1)">‹</button><div class="wk-kick" style="margin:0;text-align:center">${isT?'แผนวันนี้':(d<t?'ย้อนหลัง':'ล่วงหน้า')} • ${DN[TR.dow(d)]} ${TR.dateTh(d)}${w&&w.custom?' • '+esc(w.label||''):''}</div><button class="wk-arr" onclick="WK.tgo(1)">›</button></div>`;
+  const back=isT?'':`<button class="wk-chip p" style="border:none;cursor:pointer;margin:0 0 8px" onclick="WK.tgo(0)">↩ กลับมาวันนี้</button>`;
   el.className='wk-card wk-today'; el.id='todayTrainCard';
+  if(!w||i<0||i>6){ el.innerHTML=nav+back+'<div class="wk-sub">ยังไม่มีแผนของวันนี้ — ส่งตารางซ้อมมาให้ฉันใส่ได้เลยค่ะ</div><div class="wk-sub">ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน</div>'; return; }
+  const m=dayModel(w,i), done=runKm(d), log=WK.log[d]||{};
+  const ns=SUPPS.filter(x=>log[x.id]).length;
   const lbl=m.km?((m.d.lbl||('≥ '+f1(m.km)))+' กม.'):'พัก';
-  el.innerHTML=`<div class="wk-kick">แผนวันนี้ • ${DN[i]} ${TR.dateTh(t)}${w.custom?' • '+esc(w.label||''):''}</div>
-    <div class="wk-dt" style="font-size:17px">${esc(m.d.title)}</div>
+  el.innerHTML=nav+back+`<div class="wk-dt" style="font-size:17px">${esc(m.d.title)}</div>
     <div class="wk-chips"><span class="wk-chip p">🏃 ${esc(lbl)}${m.long?' (Long Run)':''}</span>${m.bp?'<span class="wk-chip pk">💪 Body Pump 18:30</span>':''}${done.km>0?`<span class="wk-chip g">✅ วิ่งแล้ว ${f1(done.km)} กม.</span>`:''}</div>
     <div class="wk-tg"><div><b>${m.eat}</b><span>kcal</span></div><div><b>${m.pro}</b><span>โปรตีน (g)</span></div><div><b>${m.shake}</b><span>เชค (g)</span></div></div>`+
-    m.meals.map(x=>{ const on=log['m_'+x.id]; return `<label class="wk-meal wk-mini${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${t}','m_${x.id}',this.checked)"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em></div></label>`; }).join('')+
-    `<div class="wk-sub">💊 วิตามิน ${ns}/${SUPPS.length} วันนี้</div>
+    m.meals.map(x=>{ const on=log['m_'+x.id]; return `<label class="wk-meal wk-mini${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="WK.tick('${d}','m_${x.id}',this.checked)"><span class="wk-ic" style="font-size:16px">${x.ic}</span><div><b>${x.t}</b> <em>~${x.k} kcal</em></div></label>`; }).join('')+
+    `<div class="wk-sub">💊 วิตามิน ${ns}/${SUPPS.length}${isT?' วันนี้':''} • ปัดซ้าย/ขวาเพื่อเปลี่ยนวัน</div>
     <div class="tr-row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="tr-btn" onclick="WK.start=null;WK.sel=null;switchTab('week')">ดูเมนู & วิตามินทั้งวัน</button><button class="tr-btn green" onclick="TR.go('runlog',true)">บันทึกการวิ่ง</button></div>`;
 };
 WK.pick=i=>{ WK.sel=i; render(); };
