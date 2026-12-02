@@ -7245,6 +7245,30 @@ WK.render=render;
 WK.step=n=>{ let i=(WK.sel==null?0:WK.sel)+n; if(i>6){ WK.shift(1); WK.sel=0; render(); return; } if(i<0){ WK.shift(-1); WK.sel=6; render(); return; } WK.pick(i); };
 
 // ---------- หน้าแรก: การ์ดแผนวันนี้ (เปลี่ยนตามวัน) ----------
+
+// ---------- นำเข้าบันทึกวิ่งจริง (ครั้งเดียวต่อรายการ; ไม่ทับข้อมูลอื่นของวัน) ----------
+const RUN_SEEDS=[{
+  id:'run-20261202', date:'2026-12-02',
+  entry:{name:'วิ่ง',minutes:48.4,kcal:313,run:{km:5.04,sec:2903,hr:146,incline:1.5,rpe:null,kind:'easy',surface:'treadmill',
+    note:'นาฬิกา 5.04 กม. (ลู่รวมเดินพัก 5.93 กม.) • ช่วงท้าย 1.01 กม. @7:45 ความเร็ว 8 กม./ชม. HR 162 รู้สึก "ล้อฟรี" • HR สูงสุดจากลู่ 229 น่าจะคลาดเคลื่อน (นาฬิกา 175) • ตึงน่องก่อนซ้อม'}}
+}];
+WK.seedRuns=async function(){
+  let changed=false;
+  for(const sd of RUN_SEEDS){
+    let done=null; try{ done=localStorage.getItem('ht:seed:'+sd.id); }catch(e){}
+    if(done) continue;
+    let d=null; try{ const r=await window.storage.get('entries:'+sd.date,false); d=r&&r.value?JSON.parse(r.value):null; }catch(e){ continue; }
+    if(!d) d={foods:[],exercises:[],sleep:null,waist:null,weight:null,waterLog:[],activityLevel:'office',exercisePlan:[],selfCare:{}};
+    d.exercises=(d.exercises||[]).filter(e=>!(e.planned&&e.run));           // เอาค่าวิ่ง "ตามแผน" ออก แทนด้วยค่าจริง
+    const has=d.exercises.some(e=>e.run&&!e.planned&&e.run.km>=4.5);
+    if(!has) d.exercises.push(sd.entry);
+    try{ await window.storage.set('entries:'+sd.date,JSON.stringify(d),false); try{ localStorage.setItem('ht:seed:'+sd.id,'1'); }catch(e){} }catch(e){ continue; }
+    if(TR.S&&TR.S.days) TR.S.days[sd.date]=d;
+    if(typeof currentDate!=='undefined'&&currentDate===sd.date){ try{ await loadDay(currentDate); }catch(e){} }
+    changed=true;
+  }
+  if(changed){ try{ TR.refresh(); }catch(e){} try{ WK.today(); }catch(e){} }
+};
 WK.tdate=null;
 function swipe(el,onL,onR){
   if(!el||el.__sw) return; el.__sw=1; let x0=null,y0=null,x1=0,y1=0,t0=0;
@@ -7342,7 +7366,7 @@ WK.setAm=async(i,v)=>{ const k=WK.start+'|am'; const a=(WK.cfg[k]||[false,false,
 WK.tick=async(date,id,on)=>{ const o=Object.assign({},WK.log[date]||{}); if(on) o[id]=true; else delete o[id]; WK.log[date]=o;
   const keep={}; const cut=TR.addDays(today(),-60); Object.keys(WK.log).forEach(d=>{ if(d>=cut) keep[d]=WK.log[d]; }); WK.log=keep;
   const y=window.scrollY; render(); WK.today(); window.scrollTo(0,y); await sset('settings:suppLog',WK.log); };
-WK.init=async()=>{ WK.cfg=(await sget('settings:weekCfg'))||{}; WK.log=(await sget('settings:suppLog'))||{}; WK.ready=true; WK.today(); [1500,4000,8000].forEach(ms=>setTimeout(WK.today,ms));
+WK.init=async()=>{ WK.cfg=(await sget('settings:weekCfg'))||{}; WK.log=(await sget('settings:suppLog'))||{}; WK.ready=true; WK.today(); setTimeout(()=>WK.seedRuns(),1200); [1500,4000,8000].forEach(ms=>setTimeout(WK.today,ms));
   if(TR.renderTodayTab&&!TR.__wk){ TR.__wk=1; const o=TR.renderTodayTab; TR.renderTodayTab=function(){ o.apply(this,arguments); try{ WK.today(); }catch(e){} }; } if($('view-week')&&$('view-week').classList.contains('active')) render(); };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(WK.init,500)); else setTimeout(WK.init,500);
 })();
